@@ -5,5 +5,5 @@ sed -i 's/^#max_connections/max_connections/' /etc/mysql/mysql.conf.d/mysqld.cnf
 sed -i 's/= 100$/= 4096/' /etc/mysql/mysql.conf.d/mysqld.cnf
 service mysql restart
 
-mysql -u root -psenhaDaVMdoMato
+mysql -u root -pCHANGE_ME
 exit

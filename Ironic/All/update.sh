@@ -4,9 +4,9 @@ echo Y|apt-get install software-properties-common
 echo Y|add-apt-repository cloud-archive:queens
 apt-get -qy install python-openstackclient 2>> openstackclient-error.log
 
-#echo "##Limpando sources.list"
+#echo "##Cleaning up sources.list"
 #>/etc/apt/sources.listNOVO
 #grep -v ^# /etc/apt/sources.list > /etc/apt/sources.listNOVO 
 #sed '/^$/d' /etc/apt/sources.listNOVO > /etc/apt/sources.list
 #rm /etc/apt/sources.listNOVO
-#echo "##Update Finalizado"
+#echo "##Update finished"

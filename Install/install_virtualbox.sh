@@ -1,11 +1,11 @@
 #!/bin/bash
-echo "Atualizar o Sistema ? [S][N]"
+echo "Update the system? Type S (yes) or N (no):"
 read att
 [ "$att" == "S" ] && apt -qy update  2>> ../logs/update-error.log && apt -qy dist-upgrade  2>> ../logs/dist-upgrade.log && apt -qy autoremove 2>> ../logs/autoremove-error.log
 
 virtualbox -v
 if [[ $? -eq 0 ]];then
-	echo "VirtualBox já se encontra instalado!!"
+	echo "VirtualBox is already installed."
 else 
 	apt -y remove virtualbox-5.\* 2>> rm-vb_vms.log && apt -y purge virtualbox-5.\* 2>> pg-vb_vms.log
 	#rm ~/"VirtualBox VMs" -Rf 2>> rm-vb_vms.log && rm ~/.config/VirtualBox/ -Rf 2>> rm-vb_config.log 
@@ -16,5 +16,5 @@ else
 	apt remove virtualbox virtualbox-5.*
 	apt update && apt list --upgradable
 	apt-get -qy install virtualbox-6.0 2>> vb-erro.log
-	echo "VirtualBox Instalado com sucesso!!"
+	echo "VirtualBox installed successfully."
 fi

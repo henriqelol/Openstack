@@ -5,4 +5,4 @@ vagrant init ubuntu/xenial64
 vagrant up --debug
 vagrant halt
 vagrant global-status --prune
-echo "Máquina Vagrant Finalizada!!"
+echo "Vagrant machine finished."

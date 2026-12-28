@@ -1,11 +1,11 @@
 #!/bin/bash
-echo "Atualizar o Sistema ? [S][N]"
+echo "Update the system? Type S (yes) or N (no):"
 read att
 [ "$att" == "S" ] && apt -qy update  2>> ../logs/update-error.log && apt -qy dist-upgrade  2>> ../logs/dist-upgrade.log && apt -qy autoremove 2>> ../logs/autoremove-error.log
 
 vagrant -v
 if [[ $? -eq 0 ]];then
-	echo "Vagrant já se encontra instalado!!"
+	echo "Vagrant is already installed."
 else 
 	apt -y remove vagrant 2>> rm-vagrant.log && apt -y purge vagrant 2>> pg-vagrant.log
 	rm -rf /opt/vagrant 2>> rm-vagrant_opt.log & rm -f /usr/bin/vagrant 2>> rm-vagrant_bin.log
@@ -15,5 +15,5 @@ else
 	dpkg -i vagrant_2.2.4_x86_64.deb
 	vagrant -v
 	which vagrant
-	echo "Vagrant Instalado com sucesso!!"
+	echo "Vagrant installed successfully."
 fi
