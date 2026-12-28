@@ -1,6 +1,6 @@
 #https://docs.openstack.org/ironic/queens/install/enrollment.html
-echo "Você alterou os dados de configuração da Maquina Bare Metal (/Openstack/Ironic/config_bare.sh) ?"
-read -n1 -r -p "Pressione S para continuar" S
+echo "Have you updated the bare metal node configuration values (/Openstack/Ironic/config_bare.sh)?"
+read -n1 -r -p "Press S to continue" S
 export IRONIC_API_VERSION=1.11
 export OS_BAREMETAL_API_VERSION=1.11
 export NOME_UUID=

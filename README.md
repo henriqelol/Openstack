@@ -1,49 +1,67 @@
+# OpenStack Queens and Ironic: Manual Installation
+
 > [!IMPORTANT]
-> This repository is archived. Its content now lives in [OpenStack-Tutorial/legado/openstack-queens-ironic](https://github.com/henriqelol/OpenStack-Tutorial/tree/main/legado/openstack-queens-ironic).
+> This repository is archived. Its content is maintained as legacy material in [OpenStack-Tutorial](https://github.com/henriqelol/OpenStack-Tutorial/tree/main/legacy/openstack-queens-ironic).
 >
-> Este repositório foi arquivado. O conteúdo agora está em [OpenStack-Tutorial/legado/openstack-queens-ironic](https://github.com/henriqelol/OpenStack-Tutorial/tree/main/legado/openstack-queens-ironic).
+> Legacy content from 2018–2019 (OpenStack Queens, Ubuntu 16.04), kept for historical reference. Versions, commands and package repositories may no longer work.
 
-# Instalação do OpenStack Ironic e Kolla-Ansible
-Este documento apresenta os links conforme foi implementado passo a passo a instalação do [**Openstack Ironic**](https://docs.openstack.org/ironic/latest/) e [**Openstack Kolla-Ansible**](https://docs.openstack.org/kolla-ansible/latest/).
+This document follows, step by step and with links to the upstream documentation, the manual installation of OpenStack Queens and the [**Ironic**](https://docs.openstack.org/ironic/latest/) bare metal service, as it was carried out.
 
+Every occurrence of `CHANGE_ME` in this guide and in the scripts must be replaced with a password of your choice before running the commands. Upstream-style placeholders such as `RABBIT_PASS`, `NEUTRON_PASS`, `IRONIC_PASSWORD` and `METADATA_SECRET` must be replaced as well.
 
-## Guia de Instalação do OpenStack
-Toda documentação foi feita a partir do [Guia de Instalação](https://docs.openstack.org/install-guide/), a versão utilizada foi a  [**queens**](https://www.openstack.org/software/queens/).  
+## OpenStack Installation Guide
 
-***
-### Máquina Servidor
-Para instalação de Openstack, foi utilizado um servidor com as seguintes configurações:  
-**Configurações de Hardware**: Processador: 8 Núcleos; Memória: 16 GB; HD: 1TB.  
-**Configurações de Software**: Sistema: Ubuntu 16.04    
-**Programas utilizados**:  
-VirtualBox - *Versão 5.2.22 r126460 (Qt5.6.1)*.   
-Vagrant - *Versão 2.2.1*.    
->>*Toda instalação de ambiente foi através de acesso SSH -X*.
-***
+All documentation is based on the [OpenStack Installation Guide](https://docs.openstack.org/install-guide/), using the [**Queens**](https://www.openstack.org/software/queens/) release.
 
-### [Ambientes criados no VirtualBox/Vagrant](https://github.com/henriqelol/Openstack/blob/master/vagrant_virtualbox.md)
-Para criações das VMs, utilizou-se o [**VAGRANT**](https://github.com/henriqelol/Openstack/blob/master/vagrant_virtualbox.md) ou [**VIRTUALBOX**](https://github.com/henriqelol/Openstack/blob/master/vagrant_virtualbox.md), para entender sua instalação, configuração e passos basta acessar o link e seguir os passos apresentados:
+---
 
-**Configurações das VMs: Controller/Compute/Block:**  
-Processador: 4 Núcleos; Memória: 10 GB; HD: 40GB, Placa de Rede 1: host-only (vboxnet0), brigde enp10f0.  
-***
+### Host server
 
-### [Configuração de Rede do Ambiente](https://docs.openstack.org/install-guide/environment-networking.html)
-Rede de hosts, com valores de interfaces e ips.  
-![Plano de Rede](https://docs.openstack.org/install-guide/_images/networklayout.png)
-***
+The OpenStack installation used a server with the following configuration:
+
+**Hardware:** CPU: 8 cores; memory: 16 GB; disk: 1 TB.
+**Software:** operating system: Ubuntu 16.04.
+**Tools used:**
+
+- VirtualBox — *version 5.2.22 r126460 (Qt5.6.1)*.
+- Vagrant — *version 2.2.1*.
+
+> *The entire environment was installed over SSH with X11 forwarding (`ssh -X`).*
+
+---
+
+### [Environments created with VirtualBox/Vagrant](vagrant_virtualbox.md)
+
+The VMs were created with [**Vagrant**](vagrant_virtualbox.md) or [**VirtualBox**](vagrant_virtualbox.md). To learn how to install and configure them, follow the steps in the linked document.
+
+**VM configuration (controller/compute/block):**
+CPU: 4 cores; memory: 10 GB; disk: 40 GB; network adapter 1: host-only (vboxnet0); bridged adapter: enp10f0.
+
+---
+
+### [Environment networking](https://docs.openstack.org/install-guide/environment-networking.html)
+
+Host network layout, with interfaces and IP addresses.
+
+![Network layout](https://docs.openstack.org/install-guide/_images/networklayout.png)
+
+---
 
 ### [Controller](https://docs.openstack.org/install-guide/environment-networking-controller.html)
-**Configurar interfaces de rede**
-1. Configure a primeira interface como a interface de gerenciamento:  
-~~~
-        IP address: 10.0.0.11  
-        Network mask: 255.255.255.0 (or /24)  
-        Default gateway: 10.0.0.1  
-~~~
 
-2. Configure a interface de rede editando o arquivo `/etc/network/interfaces`:
-~~~
+**Configure network interfaces**
+
+1. Configure the first interface as the management interface:
+
+```text
+IP address: 10.0.0.11
+Network mask: 255.255.255.0 (or /24)
+Default gateway: 10.0.0.1
+```
+
+2. Configure the network interfaces by editing `/etc/network/interfaces`:
+
+```text
 auto enp0s3
 iface enp0s3 inet manual
 	up ifconfig $IFACE 10.0.0.11 up
@@ -53,41 +71,49 @@ iface enp0s3 inet manual
 
 auto enp0s8
 iface enp0s8 inet dhcp
-~~~
+```
 
-3. Reinicie o sistema para ativar as mudanças:  
-~~~
+3. Reboot the system to apply the changes:
+
+```bash
 reboot
-~~~
+```
 
-**Configurar nomes**
-1. Defina o nome do host do nó para **controller**.  
+**Configure name resolution**
 
-2. Edite o arquivo `/etc/hosts`:
-~~~
+1. Set the hostname of the node to **controller**.
+
+2. Edit `/etc/hosts`:
+
+```text
 127.0.0.1       localhost
 #127.0.1.1       controller
 
-controller
+#controller
 10.0.0.11       controller
-compute
+#compute
 10.0.0.31       compute
-block
+#block
 10.0.0.41       block
-~~~
-***
+```
+
+---
 
 ### [Compute](https://docs.openstack.org/install-guide/environment-networking-compute.html)
-**Configurar interfaces de rede**
-1. Configure a primeira interface como a interface de gerenciamento: 
-~~~
-        IP address: 10.0.0.31
-        Network mask: 255.255.255.0 (or /24)
-        Default gateway: 10.0.0.1
-~~~
 
-2. Configure a interface de rede editando o arquivo `/etc/network/interfaces`:
-~~~
+**Configure network interfaces**
+
+1. Configure the first interface as the management interface:
+
+```text
+IP address: 10.0.0.31
+Network mask: 255.255.255.0 (or /24)
+Default gateway: 10.0.0.1
+```
+
+2. Configure the network interfaces by editing `/etc/network/interfaces`:
+
+```text
 auto enp0s3
 iface enp0s3 inet manual
 	up ifconfig $IFACE 10.0.0.31 up
@@ -97,125 +123,158 @@ iface enp0s3 inet manual
 
 auto enp0s8
 iface enp0s8 inet dhcp
-~~~
-3. Reinicie o sistema para ativar as mudanças:  
-~~~
+```
+
+3. Reboot the system to apply the changes:
+
+```bash
 reboot
-~~~
+```
 
-**Configurar nomes**
-1. Defina o nome do host do nó para **compute**.  
+**Configure name resolution**
 
-2. Edite o arquivo `/etc/hosts`:
-~~~
+1. Set the hostname of the node to **compute**.
+
+2. Edit `/etc/hosts`:
+
+```text
 127.0.0.1       localhost
 #127.0.1.1       compute
 
-controller
+#controller
 10.0.0.11       controller
-compute
+#compute
 10.0.0.31       compute
-block
+#block
 10.0.0.41       block
-~~~
-***
+```
+
+---
 
 ### [Block](https://docs.openstack.org/install-guide/environment-networking-storage-cinder.html)
-**Configurar interfaces de rede**
->>Configuração de interface da máquina **block**. 
->>*Mesmos passos anteriores, alterando apenas o valor final do endereço IP para o valor 41*. 
-***
 
-### [Verificação de conectividade](https://docs.openstack.org/install-guide/environment-networking-verify.html)
-1. Teste o acesso da rede entre os nós executando os comandos em todos:
-~~~
-ping -c 4 controller  
-ping -c 4 compute  
-ping -c 4 block  
-~~~
-***
-***
+**Configure network interfaces**
+
+> Interface configuration for the **block** node: *follow the same steps as above, changing only the last octet of the IP address to 41*.
+
+---
+
+### [Verify connectivity](https://docs.openstack.org/install-guide/environment-networking-verify.html)
+
+1. Test network access between the nodes by running the following commands on every node:
+
+```bash
+ping -c 4 controller
+ping -c 4 compute
+ping -c 4 block
+```
+
+---
 
 ### [Network Time Protocol (NTP)](https://docs.openstack.org/install-guide/environment-ntp.html)
-Para sincronizar corretamente os serviços entre nós, é preciso instalar o Chrony, uma implementação do NTP.  
+
+To synchronize services correctly between nodes, install Chrony, an NTP implementation.
 
 #### [Controller](https://docs.openstack.org/install-guide/environment-ntp-controller.html)
-1. Instale os pacotes:
-~~~
-apt install chrony  
-~~~
 
-2. Edite o arquivo `/etc/chrony/chrony.conf`:   
-~~~
-server NTP_SERVER iburst  
-allow 10.0.0.0/24
-~~~
->>*colocar endereço de NTP_SERVER válido*  
+1. Install the package:
 
-3. Reinicie o serviço NTP:
-~~~
-service chrony restart
-~~~
-
-#### [Outros Nós](https://docs.openstack.org/install-guide/environment-ntp-other.html)
-1. Instale os pacotes:
-~~~
+```bash
 apt install chrony
-~~~
+```
 
-2. Edite o arquivo `/etc/chrony/chrony.conf`.
-~~~
-server controller iburst
-~~~
->>*Comente a linha  pool 2.debian.pool.ntp.org offline iburst*   
+2. Edit `/etc/chrony/chrony.conf`:
 
-3. Reinicie o serviço NTP:
-~~~
+```text
+server NTP_SERVER iburst
+allow 10.0.0.0/24
+```
+
+> *Replace `NTP_SERVER` with a valid NTP server address.*
+
+3. Restart the NTP service:
+
+```bash
 service chrony restart
-~~~
-***
+```
 
-#### [Verificando Operação](https://docs.openstack.org/install-guide/environment-ntp-verify.html)
-1. Execute em todas máquinas o comando.  
-~~~
-chronyc sources  
-~~~
-***
-***
+#### [Other nodes](https://docs.openstack.org/install-guide/environment-ntp-other.html)
 
-## [Instalação de Pacotes OpenStack no Ubuntu (Versão Queens)](https://docs.openstack.org/install-guide/environment-packages-ubuntu.html)
-**OpenStack Queens for Ubuntu 16.04 LTS:**  
-~~~
-apt install software-properties-common  
-add-apt-repository cloud-archive:queens  
-~~~
+1. Install the package:
 
-#### Finalize a instalação
-1. Atualize os pacotes em todos os nós:
-~~~
-apt update && apt dist-upgrade  
-~~~
->>Se o processo de atualização incluir um novo kernel, reinicie seu host para ativá-lo.
+```bash
+apt install chrony
+```
 
-2. Instale o cliente OpenStack:
-~~~
-apt install python-openstackclient  
-~~~
-***
+2. Edit `/etc/chrony/chrony.conf`:
 
-### [SQL Database](https://docs.openstack.org/install-guide/environment-sql-database-ubuntu.html)
-A documentação do **Openstack Queens**, apresenta e utiliza o banco de dados MariaDB, porém para estudo foi utilizado o Mysql.
-O tutorial apresenta guia dos dois banco de dados.    
->>*Execute os comandos que desejar (MariaDB ou Mysql) no* **Controller**. 
+```text
+server controller iburst
+```
 
-#### Mariadb
-1. Instale os pacotes:
-~~~
+> *Comment out the line `pool 2.debian.pool.ntp.org offline iburst`.*
+
+3. Restart the NTP service:
+
+```bash
+service chrony restart
+```
+
+#### [Verify operation](https://docs.openstack.org/install-guide/environment-ntp-verify.html)
+
+1. Run the following command on every node:
+
+```bash
+chronyc sources
+```
+
+---
+
+## [OpenStack packages for Ubuntu (Queens)](https://docs.openstack.org/install-guide/environment-packages-ubuntu.html)
+
+**OpenStack Queens for Ubuntu 16.04 LTS:**
+
+```bash
+apt install software-properties-common
+add-apt-repository cloud-archive:queens
+```
+
+#### Finalize the installation
+
+1. Upgrade the packages on all nodes:
+
+```bash
+apt update && apt dist-upgrade
+```
+
+> If the upgrade process includes a new kernel, reboot the host to activate it.
+
+2. Install the OpenStack client:
+
+```bash
+apt install python-openstackclient
+```
+
+---
+
+### [SQL database](https://docs.openstack.org/install-guide/environment-sql-database-ubuntu.html)
+
+The **OpenStack Queens** documentation uses MariaDB; this study used MySQL instead.
+Instructions for both databases are provided below.
+
+> *Run the commands for the database of your choice (MariaDB or MySQL) on the* **controller**.
+
+#### MariaDB
+
+1. Install the packages:
+
+```bash
 apt install mariadb-server python-pymysql
-~~~
+```
 
-2. Crie e edite o arquivo `/etc/mysql/mariadb.conf.d/99-openstack.cnf`  
-~~~ 
+2. Create and edit `/etc/mysql/mariadb.conf.d/99-openstack.cnf`:
+
+```ini
 [mysqld]
 bind-address = 10.0.0.11
 
@@ -224,78 +283,96 @@ innodb_file_per_table = on
 max_connections = 4096
 collation-server = utf8_general_ci
 character-set-server = utf8
-~~~
+```
 
-3. Reinicie o serviço de banco de dados, e escolha uma senha segura: 
-~~~
+3. Restart the database service and choose a strong password:
+
+```bash
 service mysql restart
 mysql_secure_installation
-~~~
+```
 
-#### Mysql
+#### MySQL
 
-1. Instale os pacotes:
-~~~
+1. Install the packages:
+
+```bash
 apt-get install mysql-server python-pymysql
-~~~
+```
 
-2. Reinicie o serviço de banco de dados:
-~~~
+2. Restart the database service:
+
+```bash
 service mysql restart
-~~~
-***
+```
 
-### [Mensagem Queue](https://docs.openstack.org/install-guide/environment-messaging-ubuntu.html)
->>*Execute os comandos no* **Controller**.  
+---
 
-1. Instale o pacote:
-~~~
+### [Message queue](https://docs.openstack.org/install-guide/environment-messaging-ubuntu.html)
+
+> *Run the commands on the* **controller**.
+
+1. Install the package:
+
+```bash
 apt install rabbitmq-server
-~~~
+```
 
-2. Adicione o usuário **openstack** e permita configuração, gravação e acesso de leitura:
-~~~
-rabbitmqctl add_user openstack senha
+2. Add the **openstack** user and grant it configure, write and read permissions:
+
+```bash
+rabbitmqctl add_user openstack CHANGE_ME
 rabbitmqctl set_permissions openstack ".*" ".*" ".*"
-~~~
+```
 
-3. Restarte o serviço rabbitmq
-~~~
+3. Enable and start the RabbitMQ service:
+
+```bash
 systemctl enable rabbitmq-server.service
 systemctl start rabbitmq-server.service
-~~~
-***
+```
+
+---
 
 ### [Memcached](https://docs.openstack.org/install-guide/environment-memcached.html)
->>*Execute os comandos no* **Controller**.  
 
-1. Instale o pacote:
-~~~
+> *Run the commands on the* **controller**.
+
+1. Install the packages:
+
+```bash
 apt install memcached python-memcache
-~~~
+```
 
-2. Edite o arquivo `/etc/memcached.conf`.
-~~~
+2. Edit `/etc/memcached.conf`:
+
+```text
 -l 10.0.0.11
-~~~
->>Altere a linha que possue o comando `-l 127.0.0.1`  
+```
 
-3. Restarte o serviço:  
-~~~
+> Replace the existing `-l 127.0.0.1` line.
+
+3. Restart the service:
+
+```bash
 service memcached restart
-~~~
-***
+```
 
-### [ETCD](https://docs.openstack.org/install-guide/environment-etcd-ubuntu.html)
->>*Execute os comandos no* **Controller**.  
+---
 
-1. Instale o pacote:
-~~~
+### [etcd](https://docs.openstack.org/install-guide/environment-etcd-ubuntu.html)
+
+> *Run the commands on the* **controller**.
+
+1. Install the package:
+
+```bash
 apt install etcd
-~~~
+```
 
-2. Edite o arquivo `/etc/default/etcd`  
-~~~
+2. Edit `/etc/default/etcd`:
+
+```ini
 ETCD_NAME="controller"
 ETCD_DATA_DIR="/var/lib/etcd"
 ETCD_INITIAL_CLUSTER_STATE="new"
@@ -305,215 +382,260 @@ ETCD_INITIAL_ADVERTISE_PEER_URLS="http://10.0.0.11:2380"
 ETCD_ADVERTISE_CLIENT_URLS="http://10.0.0.11:2379"
 ETCD_LISTEN_PEER_URLS="http://0.0.0.0:2380"
 ETCD_LISTEN_CLIENT_URLS="http://10.0.0.11:2379"
-~~~
+```
 
-3. Ative e inicie o serviço do etcd:  
-~~~
+3. Enable and start the etcd service:
+
+```bash
 systemctl enable etcd
 systemctl start etcd
-~~~
-***
-***
+```
 
-## [Instalação de Serviços OpenStack](https://docs.openstack.org/install-guide/openstack-services.html)
-No mínimo, você precisa instalar os seguintes serviços. Instale os serviços na ordem especificada abaixo:  
-* Serviço de Identidade - instalação do **Keystone**.  
-* Serviço de Imagem - instalação do **Glance**   
-* Serviço de Computação - instalação do **Nova**   
-* Serviço de Rede - instalação de **Neutron**  
+---
 
-Aconselhamos também instalar os seguintes componentes depois de instalar os serviços de implantação mínimos: 
-* Dashboard - instalação do **Horizon**  
-* Serviço de armazenamento em bloco - instalação do **Cinder**
-***
+## [Installing OpenStack services](https://docs.openstack.org/install-guide/openstack-services.html)
 
-### [Serviço de Identidade - Instalação do Keystone](https://docs.openstack.org/keystone/queens/install/)
->>*Execute os comandos no* **Controller**  
+At a minimum, you need to install the following services, in the order listed below:
 
-#### Pré-requisitos
+- Identity service — **Keystone**
+- Image service — **Glance**
+- Compute service — **Nova**
+- Networking service — **Neutron**
 
-1. Acesse e crie um banco de dados para **keystone**:
-~~~
-mysql -u root -psenha
+After installing the minimal deployment services, it is also recommended to install the following components:
 
+- Dashboard — **Horizon**
+- Block Storage service — **Cinder**
+
+---
+
+### [Identity service — Keystone](https://docs.openstack.org/keystone/queens/install/)
+
+> *Run the commands on the* **controller**.
+
+#### Prerequisites
+
+1. Connect to the database server and create the **keystone** database:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE keystone;
-GRANT ALL PRIVILEGES ON keystone.* TO 'keystone'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON keystone.* TO 'keystone'@'%' IDENTIFIED BY 'senha';
+GRANT ALL PRIVILEGES ON keystone.* TO 'keystone'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON keystone.* TO 'keystone'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-#### Instalar e configurar componentes
-1. Instale os pacotes: 
-~~~
+#### Install and configure components
+
+1. Install the packages:
+
+```bash
 apt install keystone  apache2 libapache2-mod-wsgi
-~~~
+```
 
-2. Configure o arquivo `/etc/keystone/keystone.conf`
-~~~
+2. Edit `/etc/keystone/keystone.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://keystone:senha@controller/keystone
+connection = mysql+pymysql://keystone:CHANGE_ME@controller/keystone
 
 [token]
 provider = fernet
-~~~
->>*Comente ou remova quaisquer outras opções na seção [database].*
+```
 
-3. Preencha o banco de dados do serviço de identidade:
-~~~
+> *Comment out or remove any other options in the `[database]` section.*
+
+3. Populate the Identity service database:
+
+```bash
 su -s /bin/sh -c "keystone-manage db_sync" keystone
-~~~
+```
 
-4. Inicialize os repositórios de keys:
-~~~
-keystone-manage fernet_setup --keystone-user keystone --keystone-group keystone  
-keystone-manage credential_setup --keystone-user keystone --keystone-group keystone  
-~~~
+4. Initialize the Fernet key repositories:
 
-5. Inicialize o serviço de identidade:
-~~~
-keystone-manage bootstrap --bootstrap-password senha \
+```bash
+keystone-manage fernet_setup --keystone-user keystone --keystone-group keystone
+keystone-manage credential_setup --keystone-user keystone --keystone-group keystone
+```
+
+5. Bootstrap the Identity service:
+
+```bash
+keystone-manage bootstrap --bootstrap-password CHANGE_ME \
   --bootstrap-admin-url http://controller:5000/v3/ \
   --bootstrap-internal-url http://controller:5000/v3/ \
   --bootstrap-public-url http://controller:5000/v3/ \
   --bootstrap-region-id RegionOne
-~~~
+```
 
-#### Configure o servidor Apache HTTP
-1. Edite o arquivo `/etc/apache2/apache2.conf`
-~~~
+#### Configure the Apache HTTP server
+
+1. Edit `/etc/apache2/apache2.conf`:
+
+```text
 ServerName controller
-~~~
+```
 
-2. Restart o serviço apache
-~~~
+2. Restart the Apache service:
+
+```bash
 service apache2 restart
-~~~
+```
 
-3. Configure a conta de administração
-~~~
+3. Configure the administrative account:
+
+```bash
 export OS_USERNAME=admin
-export OS_PASSWORD=senha
+export OS_PASSWORD=CHANGE_ME
 export OS_PROJECT_NAME=admin
 export OS_USER_DOMAIN_NAME=Default
 export OS_PROJECT_DOMAIN_NAME=Default
 export OS_AUTH_URL=http://controller:5000/v3
 export OS_IDENTITY_API_VERSION=3
-~~~
+```
 
-### [Criando domain, projects, users, e roles](https://docs.openstack.org/keystone/queens/install/keystone-users-ubuntu.html)
->>Execute os comandos abaixo no **controller**.  
+### [Create a domain, projects, users and roles](https://docs.openstack.org/keystone/queens/install/keystone-users-ubuntu.html)
 
-1. Execute os comandos para criar um dominio, um projeto de serviço, um usuário:
-~~~
+> Run the commands below on the **controller**.
+
+1. Create a domain, a service project, a demo project and a user:
+
+```bash
 openstack domain create --description "An Example Domain" example
 openstack project create --domain default --description "Service Project" service
 openstack project create --domain default --description "Demo Project" demo
-openstack user create --domain default --password senha demo
+openstack user create --domain default --password CHANGE_ME demo
 openstack role create user
 openstack role add --project demo --user demo user
-~~~
->>*Você pode repetir este procedimento para criar projetos e usuários adicionais.*
+```
 
-#### [Verificando as operações](https://docs.openstack.org/keystone/queens/install/keystone-verify-ubuntu.html)
-1. Desative as variáveis temporárias:
-~~~
+> *You can repeat this procedure to create additional projects and users.*
+
+#### [Verify operation](https://docs.openstack.org/keystone/queens/install/keystone-verify-ubuntu.html)
+
+1. Unset the temporary environment variables:
+
+```bash
 unset OS_AUTH_URL OS_PASSWORD
-~~~
+```
 
-2. Execute os seguintes comandos
-~~~
+2. Run the following commands:
+
+```bash
 openstack --os-auth-url http://controller:5000/v3 \
   --os-project-domain-name Default --os-user-domain-name Default \
   --os-project-name admin --os-username admin token issue
-~~~
+```
 
-~~~
+```bash
 openstack --os-auth-url http://controller:5000/v3 \
   --os-project-domain-name Default --os-user-domain-name Default \
   --os-project-name demo --os-username demo token issue
-~~~
+```
 
-#### [Criando scripts do ambiente do cliente Openstack](https://docs.openstack.org/keystone/queens/install/keystone-openrc-ubuntu.html)
-1. Criando os arquivos `admin-openrc` e `demon-openrc`.
+#### [Create OpenStack client environment scripts](https://docs.openstack.org/keystone/queens/install/keystone-openrc-ubuntu.html)
 
-2. Crie e edite o admin-openrc
-~~~
+1. Create the `admin-openrc` and `demo-openrc` files.
+
+2. Create and edit `admin-openrc`:
+
+```bash
 vim admin-openrc
-~~~
+```
 
-~~~
+```bash
 export OS_PROJECT_DOMAIN_NAME=Default
 export OS_USER_DOMAIN_NAME=Default
 export OS_PROJECT_NAME=admin
 export OS_USERNAME=admin
-export OS_PASSWORD=senha
+export OS_PASSWORD=CHANGE_ME
 export OS_AUTH_URL=http://controller:5000/v3
 export OS_IDENTITY_API_VERSION=3
 export OS_IMAGE_API_VERSION=2
-~~~
+```
 
-3. Crie e edite o demon-openrc
-~~~
-vim demon-openrc
-~~~
+3. Create and edit `demo-openrc`:
 
-~~~
+```bash
+vim demo-openrc
+```
+
+```bash
 export OS_PROJECT_DOMAIN_NAME=Default
 export OS_USER_DOMAIN_NAME=Default
 export OS_PROJECT_NAME=demo
 export OS_USERNAME=demo
-export OS_PASSWORD=senha
+export OS_PASSWORD=CHANGE_ME
 export OS_AUTH_URL=http://controller:5000/v3
 export OS_IDENTITY_API_VERSION=3
 export OS_IMAGE_API_VERSION=2
-~~~
+```
 
-#### Utilizando os scripts 
-1. Carregue os scripts
-~~~
+#### Using the scripts
+
+1. Load the scripts:
+
+```bash
 . admin-openrc
-. demon-openrc
-~~~
+. demo-openrc
+```
 
-2. Solicite um token de autenticação
-~~~
+2. Request an authentication token:
+
+```bash
 openstack token issue
-~~~
-***
+```
 
-### [Serviço de Image - Instalação do Glance](https://docs.openstack.org/glance/queens/install/)
-#### [Instalação e configuração](https://docs.openstack.org/glance/queens/install/install-ubuntu.html)
->>Execute os comandos abaixo no **controller**  
+---
 
-1. Para criar o banco de dados, conclua estas etapas:
-~~~
-mysql -u root -psenha
+### [Image service — Glance](https://docs.openstack.org/glance/queens/install/)
+
+#### [Install and configure](https://docs.openstack.org/glance/queens/install/install-ubuntu.html)
+
+> Run the commands below on the **controller**.
+
+1. To create the database, complete these steps:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE glance;
-GRANT ALL PRIVILEGES ON glance.* TO 'glance'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON glance.* TO 'glance'@'%' IDENTIFIED BY 'senha';
+GRANT ALL PRIVILEGES ON glance.* TO 'glance'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON glance.* TO 'glance'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-2. Crie as credenciais de Glance com os comandos abaixos
-~~~
-openstack user create --domain default --password senha glance
+2. Create the Glance service credentials with the commands below:
+
+```bash
+openstack user create --domain default --password CHANGE_ME glance
 openstack role add --project service --user glance admin
 openstack service create --name glance --description "OpenStack Image" image
 openstack endpoint create --region RegionOne image public http://localhost:9292
 openstack endpoint create --region RegionOne image internal http://localhost:9292
 openstack endpoint create --region RegionOne image admin http://localhost:9292
-~~~
+```
 
-#### Instale e configure os componentes
-1. Instale o pacote:
-~~~
+> **Note:** the upstream guide (and `Ironic/Controller/glance.sh` in this folder) registers these endpoints as `http://controller:9292`. Endpoints registered with `localhost` are only reachable from the controller itself.
+
+#### Install and configure components
+
+1. Install the package:
+
+```bash
 apt install glance
-~~~
+```
 
-2. Edite o arquivo `/etc/glance/glance-api.conf`  
-~~~
+2. Edit `/etc/glance/glance-api.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://glance:senha@controller/glance
+connection = mysql+pymysql://glance:CHANGE_ME@controller/glance
 
 [keystone_authtoken]
 auth_uri = http://controller:5000
@@ -524,7 +646,7 @@ project_domain_name = Default
 user_domain_name = Default
 project_name = service
 username = glance
-password = senha
+password = CHANGE_ME
 
 [paste_deploy]
 flavor = keystone
@@ -533,13 +655,15 @@ flavor = keystone
 stores = file,http
 default_store = file
 filesystem_store_datadir = /var/lib/glance/images/
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]`  
+```
 
-3. Edite o arquivo `/etc/glance/glance-registry.conf`   
-~~~
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
+
+3. Edit `/etc/glance/glance-registry.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://glance:senha@controller/glance
+connection = mysql+pymysql://glance:CHANGE_ME@controller/glance
 
 [keystone_authtoken]
 auth_uri = http://controller:5000
@@ -550,97 +674,118 @@ project_domain_name = Default
 user_domain_name = Default
 project_name = service
 username = glance
-password = senha
+password = CHANGE_ME
 
 [paste_deploy]
 flavor = keystone
-~~~
+```
 
-4. Preencha o banco de dados do serviço de imagem:
-~~~
+4. Populate the Image service database:
+
+```bash
 su -s /bin/sh -c "glance-manage db_sync" glance
-~~~
->>*Ignore todas as mensagens de reprovação nesta saída.*  
+```
 
-#### Finalize a instalação
-1. Reinicie os serviços de imagem:  
-~~~
+> *Ignore any deprecation messages in this output.*
+
+#### Finalize the installation
+
+1. Restart the Image services:
+
+```bash
 service glance-registry restart
 service glance-api restart
-~~~
+```
 
-####  [Verificando Operação](https://docs.openstack.org/glance/queens/install/verify.html)
-1. Download da imagem [CirrOs](http://launchpad.net/cirros)
-~~~
+#### [Verify operation](https://docs.openstack.org/glance/queens/install/verify.html)
+
+1. Download the [CirrOS](http://launchpad.net/cirros) image:
+
+```bash
 wget http://download.cirros-cloud.net/0.4.0/cirros-0.4.0-x86_64-disk.img
-~~~
+```
 
-2. Upload da imagem  
-~~~
+2. Upload the image:
+
+```bash
 openstack image create "cirros" \
 --file cirros-0.4.0-x86_64-disk.img \
 --disk-format qcow2 --container-format bare \
 --public
-~~~
+```
 
-3. Confirmação do Upload da imagem  
-~~~
+3. Confirm that the image was uploaded:
+
+```bash
 openstack image list
-~~~
-***
+```
 
-### [Serviço de Computação - Instalação do Nova](https://docs.openstack.org/nova/queens/install/)
-#### [Instalação e configuração do controller](https://docs.openstack.org/nova/queens/install/controller-install-ubuntu.html)
->>Execute os comandos abaixo no **controller**.  
+---
 
-1. Para criar os bancos de dados, conclua estas etapas:
-~~~
-mysql -u root -psenha
+### [Compute service — Nova](https://docs.openstack.org/nova/queens/install/)
+
+#### [Install and configure the controller node](https://docs.openstack.org/nova/queens/install/controller-install-ubuntu.html)
+
+> Run the commands below on the **controller**.
+
+1. To create the databases, complete these steps:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE nova_api;
 CREATE DATABASE nova;
 CREATE DATABASE nova_cell0;
 
-GRANT ALL PRIVILEGES ON nova_api.* TO 'nova'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON nova_api.* TO 'nova'@'%' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON nova.* TO 'nova'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON nova.* TO 'nova'@'%' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON nova_cell0.* TO 'nova'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON nova_cell0.* TO 'nova'@'%' IDENTIFIED BY 'senha';
+GRANT ALL PRIVILEGES ON nova_api.* TO 'nova'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON nova_api.* TO 'nova'@'%' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON nova.* TO 'nova'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON nova.* TO 'nova'@'%' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON nova_cell0.* TO 'nova'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON nova_cell0.* TO 'nova'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-3. Crie as credenciais de serviço de computação:
-~~~
-openstack user create --domain default --password senha nova
+2. Create the Compute service credentials:
+
+```bash
+openstack user create --domain default --password CHANGE_ME nova
 openstack role add --project service --user nova admin
 openstack service create --name nova --description "OpenStack Compute" compute
 openstack endpoint create --region RegionOne compute public http://localhost:8774/v2.1
 openstack endpoint create --region RegionOne compute internal http://localhost:8774/v2.1
 openstack endpoint create --region RegionOne compute admin http://localhost:8774/v2.1
-openstack user create --domain default --password senha placement
+openstack user create --domain default --password CHANGE_ME placement
 openstack role add --project service --user placement admin
 openstack service create --name placement --description "Placement API" placement
 openstack endpoint create --region RegionOne placement public http://localhost:8778
 openstack endpoint create --region RegionOne placement internal http://localhost:8778
 openstack endpoint create --region RegionOne placement admin http://localhost:8778
-~~~
+```
 
-#### Instalação e configuração dos componentes
-1. Instale os pacotes:
-~~~
+> **Note:** the upstream guide (and `Ironic/Controller/nova.sh` in this folder) registers these endpoints with `controller` instead of `localhost` (for example, `http://controller:8774/v2.1` and `http://controller:8778`).
+
+#### Install and configure components
+
+1. Install the packages:
+
+```bash
 apt -y install nova-api nova-conductor nova-consoleauth nova-novncproxy nova-scheduler nova-placement-api
-~~~
+```
 
-2. Edite o arquivo `/etc/nova/nova.conf` 
-~~~
+2. Edit `/etc/nova/nova.conf`:
+
+```ini
 [api_database]
-connection = mysql+pymysql://nova:senha@controller/nova_api
+connection = mysql+pymysql://nova:CHANGE_ME@controller/nova_api
 
 [database]
-connection = mysql+pymysql://nova:senha@controller/nova
+connection = mysql+pymysql://nova:CHANGE_ME@controller/nova
 
 [DEFAULT]
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 my_ip = 10.0.0.11
 use_neutron = True
 firewall_driver = nova.virt.firewall.NoopFirewallDriver
@@ -656,7 +801,7 @@ project_domain_name = default
 user_domain_name = default
 project_name = service
 username = nova
-password = senha
+password = CHANGE_ME
 
 [vnc]
 enabled = true
@@ -677,40 +822,48 @@ auth_type = password
 user_domain_name = Default
 auth_url = http://controller:5000/v3
 username = placement
-password = senha
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]`.  
+password = CHANGE_ME
+```
 
-3. Execute os comandos:
-~~~
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
+
+3. Run the following commands:
+
+```bash
 su -s /bin/sh -c "nova-manage api_db sync" nova
 su -s /bin/sh -c "nova-manage cell_v2 map_cell0" nova
-su -s /bin/sh -c "nova-manage cell_v2 create_cell --name=cell1 --verbose" nova 109e1d4b-536a-40d0-83c6-5f121b82b650
+su -s /bin/sh -c "nova-manage cell_v2 create_cell --name=cell1 --verbose" nova
 su -s /bin/sh -c "nova-manage db sync" nova
 nova-manage cell_v2 list_cells
-~~~
+```
 
-4. Finalize a instalação, restarte os serviços: 
-~~~
+> **Note:** the original version of this guide showed the UUID `109e1d4b-536a-40d0-83c6-5f121b82b650` appended to the `create_cell` command. That value is the cell UUID printed by the command in the original environment, not an argument, so it has been removed from the command line.
+
+4. Finalize the installation by restarting the services:
+
+```bash
 service nova-api restart
 service nova-consoleauth restart
 service nova-scheduler restart
 service nova-conductor restart
 service nova-novncproxy restart
-~~~
- 
-#### [Instalação e configuração do compute](https://docs.openstack.org/nova/queens/install/compute-install.html)
->>Execute os comandos abaixo no **compute**.
+```
 
-1. Instale os pacotes:
-~~~
+#### [Install and configure the compute node](https://docs.openstack.org/nova/queens/install/compute-install.html)
+
+> Run the commands below on the **compute** node.
+
+1. Install the package:
+
+```bash
 apt install nova-compute
-~~~
+```
 
-2. Edite o arquivo `etc/nova/nova.conf`
-~~~
+2. Edit `/etc/nova/nova.conf`:
+
+```ini
 [DEFAULT]
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 my_ip = MANAGEMENT_INTERFACE_IP_ADDRESS
 use_neutron = True
 firewall_driver = nova.virt.firewall.NoopFirewallDriver
@@ -726,7 +879,7 @@ project_domain_name = default
 user_domain_name = default
 project_name = service
 username = nova
-password = senha
+password = CHANGE_ME
 
 [vnc]
 enabled = True
@@ -748,97 +901,121 @@ auth_type = password
 user_domain_name = Default
 auth_url = http://controller:5000/v3
 username = placement
-password = senha
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]`  
->>*Remova a opção* **log_dir** *da seção* `[DEFAULT]`  
+password = CHANGE_ME
+```
 
-3. Finalize a instalação
-~~~
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
+> *Remove the* `log_dir` *option from the* `[DEFAULT]` *section.*
+
+3. Finalize the installation by checking whether the node supports hardware acceleration:
+
+```bash
 egrep -c '(vmx|svm)' /proc/cpuinfo
-~~~
+```
 
-4. Edite o arquivo `/etc/nova/nova-compute.conf`
-~~~
+4. If the command returns `0`, edit `/etc/nova/nova-compute.conf`:
+
+```ini
 [libvirt]
 virt_type = qemu
-~~~
+```
 
-5. Restarte o serviço
-~~~
+5. Restart the service:
+
+```bash
 service nova-compute restart
-~~~
+```
 
-#### Adicione a máquina Compute para o banco de dados do cell
->>Execute os comandos abaixo no **controller**.
-~~~
+#### Add the compute node to the cell database
+
+> Run the commands below on the **controller**.
+
+```bash
 openstack compute service list --service nova-compute
 su -s /bin/sh -c "nova-manage cell_v2 discover_hosts --verbose" nova
-~~~
->>Alternativamente, você pode definir um intervalo apropriado em: /etc/nova/nova.conf:
-~~~
+```
+
+> Alternatively, you can set an appropriate discovery interval in `/etc/nova/nova.conf`:
+
+```ini
 [scheduler]
 discover_hosts_in_cells_interval = 300
-~~~
+```
 
-#### Verificando Operação
-1. Execute os comandos abaixo para listar:
-~~~
+#### Verify operation
+
+1. Run the commands below to list the services, catalog and images:
+
+```bash
 openstack compute service list
 openstack catalog list
 openstack image list
 nova-status upgrade check
-~~~
-***
+```
 
-### [Serviço de Networking - Instalação do Neutron](https://docs.openstack.org/neutron/queens/install/)
-#### [Instalação e configuração do controller](https://docs.openstack.org/neutron/queens/install/controller-install-obs.html)
+---
 
-1. Para criar o banco de dados, conclua estas etapas:
-~~~
-mysql -u root -psenha
+### [Networking service — Neutron](https://docs.openstack.org/neutron/queens/install/)
+
+#### [Install and configure the controller node](https://docs.openstack.org/neutron/queens/install/controller-install-obs.html)
+
+1. To create the database, complete these steps:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE neutron;
-GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'%' IDENTIFIED BY 'senha';
+GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-2. Para criar as credenciais de serviço, conclua estas etapas:
-~~~
+2. To create the service credentials, complete these steps:
+
+```bash
 openstack user create --domain default --password-prompt neutron
 openstack role add --project service --user neutron admin
 openstack service create --name neutron --description "OpenStack Networking" network
 openstack endpoint create --region RegionOne network public http://controller:9696
 openstack endpoint create --region RegionOne network internal http://controller:9696
 openstack endpoint create --region RegionOne network admin http://controller:9696
-~~~
+```
 
-#### Configurar opções de Redes - Controller
-Para configuração de rede existe duas opções que permites configurar para serviços específicos:   
-- [Rede 1: Redes de Provedores](https://docs.openstack.org/neutron/queens/install/controller-install-option1-ubuntu.html)
-- [Rede 2: Redes de Autoatendimento](https://docs.openstack.org/neutron/queens/install/controller-install-option2-ubuntu.html)
+#### Configure networking options — controller
 
-***
-### [Rede 1: Redes de Provedores](https://docs.openstack.org/neutron/queens/install/controller-install-option1-ubuntu.html)
-#### Instalação de componentes
->>Execute os comandos abaixo no **controller**.  
+There are two networking options to choose from:
 
-1. Instale os pacotes:
-~~~
+- [Networking option 1: Provider networks](https://docs.openstack.org/neutron/queens/install/controller-install-option1-ubuntu.html)
+- [Networking option 2: Self-service networks](https://docs.openstack.org/neutron/queens/install/controller-install-option2-ubuntu.html)
+
+---
+
+### [Networking option 1: Provider networks](https://docs.openstack.org/neutron/queens/install/controller-install-option1-ubuntu.html)
+
+#### Install the components
+
+> Run the commands below on the **controller**.
+
+1. Install the packages:
+
+```bash
 apt install neutron-server neutron-plugin-ml2 \
 neutron-linuxbridge-agent neutron-dhcp-agent \
 neutron-metadata-agent
-~~~
+```
 
-2. Edite o arquivo `/etc/neutron/neutron.conf` 
-~~~
+2. Edit `/etc/neutron/neutron.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://neutron:senha@controller/neutron
+connection = mysql+pymysql://neutron:CHANGE_ME@controller/neutron
 
 [DEFAULT]
 core_plugin = ml2
 service_plugins =
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 auth_strategy = keystone
 notify_nova_on_port_status_changes = true
 notify_nova_on_port_data_changes = true
@@ -852,7 +1029,7 @@ project_domain_name = default
 user_domain_name = default
 project_name = service
 username = neutron
-password = senha
+password = CHANGE_ME
 
 [nova]
 auth_url = http://controller:5000
@@ -862,14 +1039,16 @@ user_domain_name = default
 region_name = RegionOne
 project_name = service
 username = nova
-password = senha
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]`  
+password = CHANGE_ME
+```
 
-#### Configure o Plug-in modeular Layer 2 (ML2)
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
 
-1. Edite o arquivo `/etc/neutron/plugins/ml2/ml2_conf.ini`
-~~~
+#### Configure the Modular Layer 2 (ML2) plug-in
+
+1. Edit `/etc/neutron/plugins/ml2/ml2_conf.ini`:
+
+```ini
 [ml2]
 type_drivers = flat,vlan
 tenant_network_types =
@@ -878,11 +1057,13 @@ extension_drivers = port_security
 
 [securitygroup]
 enable_ipset = true
-~~~
+```
 
-#### Configure o Bridge do Linux
-1. Edite o arquivo `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`
-~~~
+#### Configure the Linux bridge agent
+
+1. Edit `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`:
+
+```ini
 [linux_bridge]
 physical_interface_mappings = provider:PROVIDER_INTERFACE_NAME
 
@@ -892,47 +1073,55 @@ enable_vxlan = false
 [securitygroup]
 enable_security_group = true
 firewall_driver = neutron.agent.linux.iptables_firewall.IptablesFirewallDriver
-~~~
+```
 
-2. Certifique-se de que o kernel do seu sistema operacional Linux suporta filtros de ponte de rede, verificando se todos os valores **sysctl** a seguir estão definidos como 1:
-~~~
-net.bridge.bridge-nf-call-iptables 
+2. Ensure that your Linux kernel supports network bridge filters by verifying that both of the following `sysctl` values are set to 1:
+
+```text
+net.bridge.bridge-nf-call-iptables
 net.bridge.bridge-nf-call-ip6tables
-~~~
+```
 
-#### Configurar o agente DHCP
+#### Configure the DHCP agent
 
-1. Edite o arquivo `/etc/neutron/dhcp_agent.ini`
-~~~
+1. Edit `/etc/neutron/dhcp_agent.ini`:
+
+```ini
 [DEFAULT]
 interface_driver = linuxbridge
 dhcp_driver = neutron.agent.linux.dhcp.Dnsmasq
 enable_isolated_metadata = true
-~~~
->> Retornar para a configuração do nó controlador de rede.
-***
+```
 
-### [Rede 2: Redes de Autoatendimento](https://docs.openstack.org/neutron/queens/install/controller-install-option2-ubuntu.html)
-#### Instalação de componentes
->>Execute os comandos abaixo no **controller**.
+> Return to the networking controller node configuration.
 
-1. Instale os pacotes:
-~~~
+---
+
+### [Networking option 2: Self-service networks](https://docs.openstack.org/neutron/queens/install/controller-install-option2-ubuntu.html)
+
+#### Install the components
+
+> Run the commands below on the **controller**.
+
+1. Install the packages:
+
+```bash
 apt install neutron-server neutron-plugin-ml2 \
 neutron-linuxbridge-agent neutron-l3-agent neutron-dhcp-agent \
 neutron-metadata-agent
-~~~
+```
 
-2. Edite o arquivo `/etc/neutron/neutron.conf` 
-~~~
+2. Edit `/etc/neutron/neutron.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://neutron:senha@controller/neutron
+connection = mysql+pymysql://neutron:CHANGE_ME@controller/neutron
 
 [DEFAULT]
 core_plugin = ml2
 service_plugins = router
 allow_overlapping_ips = true
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 auth_strategy = keystone
 notify_nova_on_port_status_changes = true
 notify_nova_on_port_data_changes = true
@@ -946,7 +1135,7 @@ project_domain_name = default
 user_domain_name = default
 project_name = service
 username = neutron
-password = senha
+password = CHANGE_ME
 
 [nova]
 auth_url = http://controller:5000
@@ -956,16 +1145,18 @@ user_domain_name = default
 region_name = RegionOne
 project_name = service
 username = nova
-password = senha
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]` 
+password = CHANGE_ME
+```
 
-#### Configure o Plug-in modeular Layer 2 (ML2)
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
 
-1. Edite o arquivo `/etc/neutron/plugins/ml2/ml2_conf.ini`
-~~~
+#### Configure the Modular Layer 2 (ML2) plug-in
+
+1. Edit `/etc/neutron/plugins/ml2/ml2_conf.ini`:
+
+```ini
 [ml2]
-type_drivers = flat,vlan, vxlan
+type_drivers = flat,vlan,vxlan
 tenant_network_types = vxlan
 mechanism_drivers = linuxbridge,l2population
 extension_drivers = port_security
@@ -978,12 +1169,13 @@ vni_ranges = 1:1000
 
 [securitygroup]
 enable_ipset = true
-~~~
+```
 
-#### Configure o Bridge do Linux 
+#### Configure the Linux bridge agent
 
-1. Edite o arquivo `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`
-~~~
+1. Edit `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`:
+
+```ini
 [linux_bridge]
 physical_interface_mappings = provider:PROVIDER_INTERFACE_NAME
 
@@ -995,47 +1187,54 @@ l2_population = true
 [securitygroup]
 enable_security_group = true
 firewall_driver = neutron.agent.linux.iptables_firewall.IptablesFirewallDriver
-~~~
+```
 
-2. Certifique-se de que o kernel do seu sistema operacional Linux suporta filtros de ponte de rede, verificando se todos os valores **sysctl** a seguir estão definidos como 1:
-~~~
-net.bridge.bridge-nf-call-iptables 
+2. Ensure that your Linux kernel supports network bridge filters by verifying that both of the following `sysctl` values are set to 1:
+
+```text
+net.bridge.bridge-nf-call-iptables
 net.bridge.bridge-nf-call-ip6tables
-~~~
+```
 
-#### Configure o layer-3
+#### Configure the layer-3 agent
 
-1. Edite o arquivo `/etc/neutron/l3_agent.ini`
-~~~
+1. Edit `/etc/neutron/l3_agent.ini`:
+
+```ini
 [DEFAULT]
 interface_driver = linuxbridge
-~~~
+```
 
-#### Configure o agente DHCP
+#### Configure the DHCP agent
 
-1. Edite o arquivo `/etc/neutron/dhcp_agent.ini`
-~~~
+1. Edit `/etc/neutron/dhcp_agent.ini`:
+
+```ini
 [DEFAULT]
 interface_driver = linuxbridge
 dhcp_driver = neutron.agent.linux.dhcp.Dnsmasq
 enable_isolated_metadata = true
-~~~
->> Retornar para a configuração do nó controlador de rede.
-***
+```
 
-#### Configure o agente de metadados 
+> Return to the networking controller node configuration.
 
-1. Edite o arquivo `/etc/neutron/metadata_agent.ini` 
-~~~
+---
+
+#### Configure the metadata agent
+
+1. Edit `/etc/neutron/metadata_agent.ini`:
+
+```ini
 [DEFAULT]
 nova_metadata_host = controller
 metadata_proxy_shared_secret = METADATA_SECRET
-~~~
+```
 
-#### Configure o serviço do Compute para usar o serviço de rede
+#### Configure the Compute service to use the Networking service
 
-1. Edite o arquivo `/etc/nova/nova.conf`
-~~~
+1. Edit `/etc/nova/nova.conf`:
+
+```ini
 [neutron]
 url = http://controller:9696
 auth_url = http://controller:5000
@@ -1045,46 +1244,56 @@ user_domain_name = default
 region_name = RegionOne
 project_name = service
 username = neutron
-password = senha
+password = CHANGE_ME
 service_metadata_proxy = true
 metadata_proxy_shared_secret = METADATA_SECRET
-~~~
+```
 
-#### Finalize a instalação
+#### Finalize the installation
 
-1. Preencha o banco de dados:  
-~~~
+1. Populate the database:
+
+```bash
 su -s /bin/sh -c "neutron-db-manage --config-file /etc/neutron/neutron.conf \
 --config-file /etc/neutron/plugins/ml2/ml2_conf.ini upgrade head" neutron
-~~~
+```
 
-2. Reinicie o serviço da Compute API: 
-~~~
+2. Restart the Compute API service:
+
+```bash
 service nova-api restart
-~~~
+```
 
-3. Reinicie os serviços de rede, para ambas as opções de rede (Rede 1 ou Rede 2):  
-~~~
+3. Restart the Networking services (for both networking options):
+
+```bash
 service neutron-server restart
 service neutron-linuxbridge-agent restart
 service neutron-dhcp-agent restart
 service neutron-metadata-agent restart
-~~~
+```
 
-4. Para a opção de **Rede 2**, reinicie também o serviço de camada 3:  
-~~~
+4. For **networking option 2**, also restart the layer-3 service:
+
+```bash
 service neutron-l3-agent restart
-~~~
-***
+```
 
-#### [Instalação e configuração do compute](https://docs.openstack.org/neutron/queens/install/compute-install-ubuntu.html)
->>Execute os comandos abaixo no **compute**.
+---
 
-1. Instale os pacotes:  
-`apt install neutron-linuxbridge-agent`
+#### [Install and configure the compute node](https://docs.openstack.org/neutron/queens/install/compute-install-ubuntu.html)
 
-2. Edite o arquivo `/etc/neutron/neutron.conf`:
-~~~
+> Run the commands below on the **compute** node.
+
+1. Install the package:
+
+```bash
+apt install neutron-linuxbridge-agent
+```
+
+2. Edit `/etc/neutron/neutron.conf`:
+
+```ini
 [DEFAULT]
 transport_url = rabbit://openstack:RABBIT_PASS@controller
 auth_strategy = keystone
@@ -1099,20 +1308,26 @@ user_domain_name = default
 project_name = service
 username = neutron
 password = NEUTRON_PASS
-~~~
->>Comente ou remova quaisquer outras opções na seção [keystone_authtoken].
+```
 
-#### Configurar opções de Redes - Compute
-Escolha a mesma opção de rede escolhida para o nó do controlador para configurar serviços específicos para ele. 
-- [Rede 1: Redes de Provedores](https://docs.openstack.org/neutron/queens/install/compute-install-option1-ubuntu.html)
-- [Rede 2: Redes de Autoatendimento](https://docs.openstack.org/neutron/queens/install/compute-install-option2-ubuntu.html)
+> Comment out or remove any other options in the `[keystone_authtoken]` section.
 
-***
-### [Rede 1: Redes de Provedores](https://docs.openstack.org/neutron/queens/install/compute-install-option1-ubuntu.html)
-#### Configure o Bridge do Linux 
+#### Configure networking options — compute
 
-1. Edite o arquivo `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`
-~~~
+Choose the same networking option that you chose for the controller node:
+
+- [Networking option 1: Provider networks](https://docs.openstack.org/neutron/queens/install/compute-install-option1-ubuntu.html)
+- [Networking option 2: Self-service networks](https://docs.openstack.org/neutron/queens/install/compute-install-option2-ubuntu.html)
+
+---
+
+### [Networking option 1: Provider networks](https://docs.openstack.org/neutron/queens/install/compute-install-option1-ubuntu.html)
+
+#### Configure the Linux bridge agent
+
+1. Edit `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`:
+
+```ini
 [linux_bridge]
 physical_interface_mappings = provider:PROVIDER_INTERFACE_NAME
 
@@ -1124,21 +1339,28 @@ l2_population = true
 [securitygroup]
 enable_security_group = true
 firewall_driver = neutron.agent.linux.iptables_firewall.IptablesFirewallDriver
-~~~
+```
 
-2. Certifique-se de que o kernel do seu sistema operacional Linux suporta filtros de ponte de rede, verificando se todos os valores **sysctl** a seguir estão definidos como 1:
-~~~
-net.bridge.bridge-nf-call-iptables 
+> **Note:** for provider networks (option 1), the upstream guide sets `enable_vxlan = false` in the `[vxlan]` section and does not use `local_ip` or `l2_population`. The settings above match option 2.
+
+2. Ensure that your Linux kernel supports network bridge filters by verifying that both of the following `sysctl` values are set to 1:
+
+```text
+net.bridge.bridge-nf-call-iptables
 net.bridge.bridge-nf-call-ip6tables
-~~~
->>Retornar à configuração do nó compute de rede.
-***
+```
 
-### [Rede 2: Redes de Autoatendimento](https://docs.openstack.org/neutron/queens/install/compute-install-option2-ubuntu.html)
-#### Configure o Bridge do Linux 
+> Return to the networking compute node configuration.
 
-1. Edite o arquivo `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`
-~~~
+---
+
+### [Networking option 2: Self-service networks](https://docs.openstack.org/neutron/queens/install/compute-install-option2-ubuntu.html)
+
+#### Configure the Linux bridge agent
+
+1. Edit `/etc/neutron/plugins/ml2/linuxbridge_agent.ini`:
+
+```ini
 [linux_bridge]
 physical_interface_mappings = provider:PROVIDER_INTERFACE_NAME
 
@@ -1150,19 +1372,24 @@ l2_population = true
 [securitygroup]
 enable_security_group = true
 firewall_driver = neutron.agent.linux.iptables_firewall.IptablesFirewallDriver
-~~~
+```
 
-2. Certifique-se de que o kernel do seu sistema operacional Linux suporta filtros de ponte de rede, verificando se todos os valores **sysctl** a seguir estão definidos como 1:
-~~~
-net.bridge.bridge-nf-call-iptables 
+2. Ensure that your Linux kernel supports network bridge filters by verifying that both of the following `sysctl` values are set to 1:
+
+```text
+net.bridge.bridge-nf-call-iptables
 net.bridge.bridge-nf-call-ip6tables
-~~~
->>Retornar à configuração do nó compute de rede.
-***
+```
 
-#### Configurar o serviço compute para usar o serviço de rede:
-3. Edite `/etc/nova/nova.conf`
-~~~
+> Return to the networking compute node configuration.
+
+---
+
+#### Configure the Compute service to use the Networking service
+
+3. Edit `/etc/nova/nova.conf`:
+
+```ini
 [neutron]
 url = http://controller:9696
 auth_url = http://controller:5000
@@ -1172,46 +1399,57 @@ user_domain_name = default
 region_name = RegionOne
 project_name = service
 username = neutron
-password = senha
-~~~
+password = CHANGE_ME
+```
 
-4. Finalize a instalação:
-~~~
+4. Finalize the installation:
+
+```bash
 service nova-compute restart
 service neutron-linuxbridge-agent restart
-~~~
+```
 
-### Verificando operação
-1. Execute os comandos:
-~~~
+### Verify operation
+
+1. Run the following command:
+
+```bash
 openstack extension list --network
-~~~
+```
 
-2. Para opção de **Rede 1**, execute:
-~~~
+2. For **networking option 1**, run:
+
+```bash
 openstack network agent list
-~~~
->>A saída deve indicar três agentes no nó do controller e um agente em cada nó compute.
+```
 
+> The output should show three agents on the controller node and one agent on each compute node.
 
-3. Para opção de **Rede 2**, execute:
-~~~
+3. For **networking option 2**, run:
+
+```bash
 openstack network agent list
-~~~
->>A saída deve indicar quatro agentes no nó do controller e um agente em cada nó compute.
-***
+```
 
-### [Dashboard - Instalação do Horizon](https://docs.openstack.org/horizon/queens/install/)
-#### [Instalação e configuração](https://docs.openstack.org/horizon/queens/install/install-ubuntu.html)
->>Execute os comandos abaixo no **controller**.
+> The output should show four agents on the controller node and one agent on each compute node.
 
-1. Instale o pacote:
-~~~
+---
+
+### [Dashboard — Horizon](https://docs.openstack.org/horizon/queens/install/)
+
+#### [Install and configure](https://docs.openstack.org/horizon/queens/install/install-ubuntu.html)
+
+> Run the commands below on the **controller**.
+
+1. Install the package:
+
+```bash
 apt install openstack-dashboard
-~~~
+```
 
-2. Edite o arquivo `/etc/openstack-dashboard/local_settings.py`
-~~~
+2. Edit `/etc/openstack-dashboard/local_settings.py`:
+
+```python
 OPENSTACK_HOST = "controller"
 ALLOWED_HOSTS = ['one.example.com', 'two.example.com']
 
@@ -1237,13 +1475,16 @@ OPENSTACK_API_VERSIONS = {
 OPENSTACK_KEYSTONE_DEFAULT_DOMAIN = "Default"
 
 OPENSTACK_KEYSTONE_DEFAULT_ROLE = "user"
-~~~
-- Não edite o parâmetro **ALLOWED_HOSTS** na seção de configuração do Ubuntu.  
-- **ALLOWED_HOSTS** também pode ser ['*'] para aceitar todos os hosts. Isso pode ser útil para o trabalho de desenvolvimento, mas é potencialmente inseguro e não deve ser usado na produção. 
->> Comente qualquer outra configuração de armazenamento de sessão.  
+```
 
-- Caso tenha escolhido a opção de Rede 1, desative o suporte para Layer-3 do serviço de Rede:
-~~~
+- Do not edit the **ALLOWED_HOSTS** parameter under the Ubuntu configuration section.
+- **ALLOWED_HOSTS** can also be `['*']` to accept all hosts. This may be useful for development work, but it is potentially insecure and must not be used in production.
+
+> Comment out any other session storage configuration.
+
+- If you chose networking option 1, disable support for layer-3 networking services:
+
+```python
 OPENSTACK_NEUTRON_NETWORK = {
     ...
     'enable_router': False,
@@ -1256,63 +1497,77 @@ OPENSTACK_NEUTRON_NETWORK = {
     'enable_vpn': False,
     'enable_fip_topology_check': False,
 }
-~~~
+```
 
-~~~
+```python
 TIME_ZONE = "TIME_ZONE"
-~~~
->>Substitua [TIME_ZONE](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) por um identificador de fuso horário apropriado. 
+```
 
-3. Edite o arquivo `/etc/apache2/conf-available/openstack-dashboard.conf`
-~~~
+> Replace [TIME_ZONE](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) with an appropriate time zone identifier.
+
+3. Edit `/etc/apache2/conf-available/openstack-dashboard.conf`:
+
+```text
 WSGIApplicationGroup %{GLOBAL}
-~~~
+```
 
-#### Finalize a instalação
-1. Restarte o serviço:
-~~~
+#### Finalize the installation
+
+1. Reload the web server configuration:
+
+```bash
 service apache2 reload
-~~~
+```
 
-### [Verificando Operação](https://docs.openstack.org/horizon/queens/install/verify-ubuntu.html)
-Acesse o painel usando um navegador Web em http://controller/horizon.  
-Acesse usando **admin** ou **demo user** e credenciais **default** de domínio.
-***
+### [Verify operation](https://docs.openstack.org/horizon/queens/install/verify-ubuntu.html)
 
-### [Serviço de Armazenamento em Bloco - Instalação do Cinder](https://docs.openstack.org/cinder/queens/install/)
-#### [Instalação e configuração do block](https://docs.openstack.org/cinder/queens/install/cinder-storage-install-ubuntu.html)
->>Execute estas etapas em **block**.  
+Access the dashboard with a web browser at `http://controller/horizon`.
+Authenticate as the **admin** or **demo** user with the **default** domain credentials.
 
-1. Instale os pacotes de utilitários de suporte:
-~~~
+---
+
+### [Block Storage service — Cinder](https://docs.openstack.org/cinder/queens/install/)
+
+#### [Install and configure the storage node](https://docs.openstack.org/cinder/queens/install/cinder-storage-install-ubuntu.html)
+
+> Perform these steps on the **block** node.
+
+1. Install the supporting utility packages:
+
+```bash
 apt install lvm2 thin-provisioning-tools
-~~~
+```
 
-2. Crie o volume `/dev/sdb`
-~~~
+2. Create the LVM physical volume and volume group on `/dev/sdb`:
+
+```bash
 pvcreate /dev/sdb
 vgcreate cinder-volumes /dev/sdb
-~~~
+```
 
-3. Edite o arquivo `/etc/lvm/lvm.conf` 
-~~~
+3. Edit `/etc/lvm/lvm.conf`:
+
+```text
 devices {
 filter = [ "a/sdb/", "r/.*/"]
-~~~
+```
 
-### Instalação e configuração de componentes
-1. Instale os pacotes:  
-~~~
+### Install and configure components
+
+1. Install the package:
+
+```bash
 apt install cinder-volume
-~~~
+```
 
-2. Edite o arquivo `/etc/cinder/cinder.conf` 
-~~~
+2. Edit `/etc/cinder/cinder.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://cinder:senha@controller/cinder
+connection = mysql+pymysql://cinder:CHANGE_ME@controller/cinder
 
 [DEFAULT]
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 auth_strategy = keystone
 my_ip = 10.0.0.41
 enabled_backends = lvm
@@ -1327,7 +1582,7 @@ project_domain_id = default
 user_domain_id = default
 project_name = service
 username = cinder
-password = senha
+password = CHANGE_ME
 
 [lvm]
 volume_driver = cinder.volume.drivers.lvm.LVMVolumeDriver
@@ -1337,30 +1592,39 @@ iscsi_helper = tgtadm
 
 [oslo_concurrency]
 lock_path = /var/lib/cinder/tmp
-~~~
->>*Comente ou remova demais opções da seção* `[keystone_authtoken]`
+```
 
-#### Finalize a instalação
-1. Restarte os serviços:
-~~~
+> *Comment out or remove any other options in the* `[keystone_authtoken]` *section.*
+
+#### Finalize the installation
+
+1. Restart the services:
+
+```bash
 service tgt restart
 service cinder-volume restart
-~~~
+```
 
-### [Instalação e configuração do controller](https://docs.openstack.org/cinder/queens/install/cinder-controller-install-ubuntu.html)
->>Execute estas etapas em **controller**.  
+### [Install and configure the controller node](https://docs.openstack.org/cinder/queens/install/cinder-controller-install-ubuntu.html)
 
-1. Para criar o banco de dados, conclua estas etapas:  
-~~~
-mysql -u root -psenha
+> Perform these steps on the **controller**.
+
+1. To create the database, complete these steps:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE cinder;
-GRANT ALL PRIVILEGES ON cinder.* TO 'cinder'@'localhost' IDENTIFIED BY 'senha';
-GRANT ALL PRIVILEGES ON cinder.* TO 'cinder'@'%' IDENTIFIED BY 'senha';
+GRANT ALL PRIVILEGES ON cinder.* TO 'cinder'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON cinder.* TO 'cinder'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-2. Para criar as credenciais de serviço, conclua estas etapas:
-~~~
+2. To create the service credentials, complete these steps:
+
+```bash
 openstack user create --domain default --password-prompt cinder
 openstack role add --project service --user cinder admin
 openstack service create --name cinderv2 --description "OpenStack Block Storage" volumev2
@@ -1371,21 +1635,24 @@ openstack endpoint create --region RegionOne volumev2 admin http://controller:87
 openstack endpoint create --region RegionOne volumev3 public http://controller:8776/v3/%\(project_id\)s
 openstack endpoint create --region RegionOne volumev3 internal http://controller:8776/v3/%\(project_id\)s
 openstack endpoint create --region RegionOne volumev3 admin http://controller:8776/v3/%\(project_id\)s
-~~~
+```
 
-#### Instalação e configuração de componentes
-1. Instale os pacotes:
-~~~
+#### Install and configure components
+
+1. Install the packages:
+
+```bash
 apt install cinder-api cinder-scheduler
-~~~
+```
 
-2. Edite o arquivo `/etc/cinder/cinder.conf`
-~~~
+2. Edit `/etc/cinder/cinder.conf`:
+
+```ini
 [database]
-connection = mysql+pymysql://cinder:senha@controller/cinder
+connection = mysql+pymysql://cinder:CHANGE_ME@controller/cinder
 
 [DEFAULT]
-transport_url = rabbit://openstack:senha@controller
+transport_url = rabbit://openstack:CHANGE_ME@controller
 auth_strategy = keystone
 my_ip = 10.0.0.11
 
@@ -1398,85 +1665,105 @@ project_domain_id = default
 user_domain_id = default
 project_name = service
 username = cinder
-password = senha
+password = CHANGE_ME
 
 [oslo_concurrency]
 lock_path = /var/lib/cinder/tmp
-~~~
+```
 
-3. Preencha o banco de dados do Armazenamento em Bloco:
-~~~
+3. Populate the Block Storage database:
+
+```bash
 su -s /bin/sh -c "cinder-manage db sync" cinder
-~~~
+```
 
-4. Edite o arquivo `etc/nova/nova.conf`.
-~~~
+4. Edit `/etc/nova/nova.conf`:
+
+```ini
 [cinder]
 os_region_name = RegionOne
-~~~
+```
 
-#### Finalize a instalação
-1. Reinicie os serviços:
-~~~
+#### Finalize the installation
+
+1. Restart the services:
+
+```bash
 service nova-api restart
 service cinder-scheduler restart
 service apache2 restart
-~~~
+```
 
-### [Instalação e configuração do serviço de backup (Opcional)](https://docs.openstack.org/cinder/queens/install/cinder-backup-install-ubuntu.html)
->>Execute estas etapas em **block**.  
+### [Install and configure the backup service (optional)](https://docs.openstack.org/cinder/queens/install/cinder-backup-install-ubuntu.html)
 
-1. Instale o pacote:
-~~~
+> Perform these steps on the **block** node.
+
+1. Install the package:
+
+```bash
 apt install cinder-backup
-~~~
+```
 
-2. Edite o arquivo  `/etc/cinder/cinder.conf`.
-~~~
+2. Edit `/etc/cinder/cinder.conf`:
+
+```ini
 [DEFAULT]
 backup_driver = cinder.backup.drivers.swift
 backup_swift_url = SWIFT_URL
-~~~
+```
 
-3. Execute o comando:
-~~~
+3. Run the following command to obtain the value for `SWIFT_URL`:
+
+```bash
 openstack catalog show object-store
-~~~
+```
 
-#### Finalize a instalação
-1. Restarte o serviço do cinder:
-~~~
+#### Finalize the installation
+
+1. Restart the Block Storage backup service:
+
+```bash
 service cinder-backup restart
-~~~
+```
 
-### [Verificando Operação Cinder](https://docs.openstack.org/cinder/queens/install/cinder-verify.html)
-1. Verificando a operação do serviço de armazenamento em bloco:  
-~~~
+### [Verify Cinder operation](https://docs.openstack.org/cinder/queens/install/cinder-verify.html)
+
+1. Verify the operation of the Block Storage service:
+
+```bash
 openstack volume service list
-~~~
-***
+```
 
-## [Finalizando Instalação Ironic](https://docs.openstack.org/ironic/queens/install/install-ubuntu.html)
-1. Configurando o banco de dados:
-~~~
-mysql -u root -psenha
+---
+
+## [Completing the Ironic installation](https://docs.openstack.org/ironic/queens/install/install-ubuntu.html)
+
+1. Configure the database:
+
+```bash
+mysql -u root -pCHANGE_ME
+```
+
+```sql
 CREATE DATABASE ironic CHARACTER SET utf8;
 GRANT ALL PRIVILEGES ON ironic.* TO 'ironic'@'localhost' \
-       IDENTIFIED BY 'senha';
+       IDENTIFIED BY 'CHANGE_ME';
 GRANT ALL PRIVILEGES ON ironic.* TO 'ironic'@'%' \
-       IDENTIFIED BY 'senha';
+       IDENTIFIED BY 'CHANGE_ME';
 exit;
-~~~
+```
 
-2. Instale os pacotes;
-~~~
+2. Install the packages:
+
+```bash
 apt-get install ironic-api ironic-conductor python-ironicclient
-~~~
+```
 
-3. Edite o arquivo `/etc/ironic/ironic.conf`.
-~~~
+3. Edit `/etc/ironic/ironic.conf`:
+
+```ini
 [database]
-connection=mysql+pymysql://ironic:senha@DB_IP/ironic?charset=utf8
+connection=mysql+pymysql://ironic:CHANGE_ME@DB_IP/ironic?charset=utf8
 
 [DEFAULT]
 transport_url = rabbit://RPC_USER:RPC_PASSWORD@RPC_HOST:RPC_PORT/
@@ -1491,71 +1778,88 @@ password=IRONIC_PASSWORD
 project_name=service
 project_domain_name=Default
 user_domain_name=Default
-~~~
->>Substitua **PUBLIC_IDENTITY_IP** pelo IP público do servidor de identidade,
->>**PRIVATE_IDENTITY_IP** pelo IP privado do servidor de identidade.
+```
 
-4. Crie as tabelas do banco de dados de serviço Bare Metal:
-~~~
+> Replace **PUBLIC_IDENTITY_IP** with the public IP address of the Identity server and
+> **PRIVATE_IDENTITY_IP** with the private IP address of the Identity server.
+
+4. Create the Bare Metal service database tables:
+
+```bash
 ironic-dbsync --config-file /etc/ironic/ironic.conf create_schema
-~~~
+```
 
-5. Reinicie o serviço ironic-api:
-~~~
+5. Restart the ironic-api service:
+
+```bash
 sudo service ironic-api restart
-~~~
+```
 
-### Configurando irônico-api com mod_wsgi
-1. Instale o serviço do apache:
-~~~
+### Configuring ironic-api behind mod_wsgi
+
+1. Install the Apache service:
+
+```bash
 apt-get install apache2
-~~~
+```
 
-2. Copie o arquivo `etc/apache2/ironic`
-~~~
+2. Copy the `etc/apache2/ironic` file (from the Ironic source tree):
+
+```bash
 cp etc/apache2/ironic /etc/apache2/sites-available/ironic.conf
-~~~
-3. Edite o arquivo copiado ` <apache-configuration-dir>/ironic.conf`  
-- Modificar as variáveis **WSGIDaemonProcess**, **APACHE_RUN_USER** e **APACHE_RUN_GROUP** para definir os valores de usuário e grupo para um usuário apropriado em seu servidor.  
-- Modifique a variável **WSGIScriptAlias** para apontar para o ironic-api-wsgiscript gerado automaticamente localizado no diretório IRONIC_BIN .  
-- Modifique a variável **Directory** para definir o caminho para o código da Ironic API.  
-- Modifique os logs **ErrorLog** e **CustomLog** para o diretório correto.  
->>O arquivo ironic-api-wsgi é gerado automaticamente pelo pbr e está disponível no diretório IRONIC_BIN . Não deve ser modificado.  
+```
 
-4. Ative o apache ironic no site e recarregue:
-~~~
+3. Edit the copied file `<apache-configuration-dir>/ironic.conf`:
+
+- Modify the **WSGIDaemonProcess**, **APACHE_RUN_USER** and **APACHE_RUN_GROUP** directives to set the user and group to an appropriate user on your server.
+- Modify the **WSGIScriptAlias** directive to point to the automatically generated `ironic-api-wsgi` script located in the `IRONIC_BIN` directory.
+- Modify the **Directory** directive to set the path to the Ironic API code.
+- Modify **ErrorLog** and **CustomLog** to point to the correct log directory.
+
+> The `ironic-api-wsgi` file is generated automatically by pbr and is available in the `IRONIC_BIN` directory. It must not be modified.
+
+4. Enable the Apache ironic site and reload:
+
+```bash
 sudo a2ensite ironic
 sudo service apache2 reload
-~~~
-#### Configurando o serviço de condutor irônico
-1. Substitua HOST_IP por IP do host do condutor.
-~~~
+```
+
+#### Configuring the ironic-conductor service
+
+1. Replace `HOST_IP` with the IP address of the conductor host:
+
+```ini
 [DEFAULT]
 my_ip=HOST_IP
-~~~
+```
 
-2. Configure a localização do banco de dados.
-~~~
+2. Configure the database location:
+
+```ini
 [database]
-connection=mysql+pymysql://ironic:senha@DB_IP/ironic?charset=utf8
-~~~
+connection=mysql+pymysql://ironic:CHANGE_ME@DB_IP/ironic?charset=utf8
+```
 
-3. Configure o serviço de condutor irônico para usar o intermediário de mensagem RabbitMQ configurando a opção a seguir.
-~~~
+3. Configure the ironic-conductor service to use the RabbitMQ message broker by setting the following option:
+
+```ini
 [DEFAULT]
 transport_url = rabbit://RPC_USER:RPC_PASSWORD@RPC_HOST:RPC_PORT/
-~~~
+```
 
-4. Configure credenciais para acessar outros serviços do OpenStack.
-- [neutron] - para acessar o serviço OpenStack Networking  
-- [glance] - para acessar o serviço OpenStack Image  
-- [swift] - para acessar o serviço OpenStack Object Storage  
-- [inspector] - para acessar o serviço OpenStack Bare Metal Introspection  
-- [service_catalog] - uma seção especial que contém credenciais que o serviço Bare Metal usará para descobrir seu próprio ponto de extremidade de URL da API, conforme registrado no catálogo do serviço OpenStack Identity.  
+4. Configure credentials for accessing other OpenStack services:
 
->> Não foi colocado o código, pois é conforme a necessidade do usuário, para mais detalhes visita a [página](https://docs.openstack.org/ironic/queens/install/install-ubuntu.html) .
+- `[neutron]` — to access the OpenStack Networking service
+- `[glance]` — to access the OpenStack Image service
+- `[swift]` — to access the OpenStack Object Storage service
+- `[inspector]` — to access the OpenStack Bare Metal Introspection service
+- `[service_catalog]` — a special section holding the credentials that the Bare Metal service uses to discover its own API URL endpoint, as registered in the OpenStack Identity service catalog
 
-5. Reinicie o serviço de condutores irônicos:
-~~~
+> The configuration is not included here because it depends on your requirements. For details, see the [upstream documentation](https://docs.openstack.org/ironic/queens/install/install-ubuntu.html).
+
+5. Restart the ironic-conductor service:
+
+```bash
 sudo service ironic-conductor restart
-~~~
+```

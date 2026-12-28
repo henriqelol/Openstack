@@ -1,7 +1,7 @@
-mysql -u root -psenhaDaVMdoMato
+mysql -u root -pCHANGE_ME
 CREATE DATABASE neutron;
-GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'localhost' IDENTIFIED BY 'senhaDaVMdoMato';
-GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'%' IDENTIFIED BY 'senhaDaVMdoMato';
+GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON neutron.* TO 'neutron'@'%' IDENTIFIED BY 'CHANGE_ME';
 exit;
 source /home/vagrant/admin-openrc
 openstack user create --domain default --password-prompt neutron
@@ -11,14 +11,14 @@ openstack endpoint create --region RegionOne network public http://controller:96
 openstack endpoint create --region RegionOne network internal http://controller:9696
 openstack endpoint create --region RegionOne network admin http://controller:9696
 
-echo "##Redes de Autoatendimento"
+echo "##Self-service networks"
 apt -qy install neutron-server neutron-plugin-ml2 neutron-linuxbridge-agent neutron-l3-agent neutron-dhcp-agent neutron-metadata-agent 2>> neutron-error.log
 
-sed -i 's/sqlite:\/\/\/\/var\/lib\/neutron\/neutron.sqlite/mysql+pymysql:\/\/neutron:senhaDaVMdoMato@controller\/neutron/' /etc/neutron/neutron.conf
+sed -i 's/sqlite:\/\/\/\/var\/lib\/neutron\/neutron.sqlite/mysql+pymysql:\/\/neutron:CHANGE_ME@controller\/neutron/' /etc/neutron/neutron.conf
 linhadefaultneutron=`awk '{if ($0 == "[DEFAULT]") {print NR;}}' /etc/neutron/neutron.conf`
 sed -i "$[linhadefaultneutron+2] i\service_plugins = router" /etc/neutron/neutron.conf
 sed -i "$[linhadefaultneutron+3] i\allow_overlapping_ips = true" /etc/neutron/neutron.conf
-sed -i "$[linhadefaultneutron+4] i\transport_url = rabbit://openstack:senhaDaVMdoMato@controller" /etc/neutron/neutron.conf
+sed -i "$[linhadefaultneutron+4] i\transport_url = rabbit://openstack:CHANGE_ME@controller" /etc/neutron/neutron.conf
 sed -i "$[linhadefaultneutron+5] i\auth_strategy = keystone" /etc/neutron/neutron.conf
 sed -i "$[linhadefaultneutron+6] i\notify_nova_on_port_status_changes = true" /etc/neutron/neutron.conf
 sed -i "$[linhadefaultneutron+7] i\notify_nova_on_port_data_changes = true" /etc/neutron/neutron.conf
@@ -31,7 +31,7 @@ sed -i "$[linhaauthtokenneutron+5] i\project_domain_name = default" /etc/neutron
 sed -i "$[linhaauthtokenneutron+6] i\user_domain_name = default" /etc/neutron/neutron.conf
 sed -i "$[linhaauthtokenneutron+7] i\project_name = service" /etc/neutron/neutron.conf
 sed -i "$[linhaauthtokenneutron+8] i\username = neutron" /etc/neutron/neutron.conf
-sed -i "$[linhaauthtokenneutron+9] i\password = senhaDaVMdoMato" /etc/neutron/neutron.conf
+sed -i "$[linhaauthtokenneutron+9] i\password = CHANGE_ME" /etc/neutron/neutron.conf
 linhanovaneutron=`awk '{if ($0 == "[nova]") {print NR;}}' /etc/neutron/neutron.conf`
 sed -i "$[linhanovaneutron+1] i\auth_url = http://controller:5000" /etc/neutron/neutron.conf
 sed -i "$[linhanovaneutron+2] i\auth_type = password" /etc/neutron/neutron.conf
@@ -40,7 +40,7 @@ sed -i "$[linhanovaneutron+4] i\user_domain_name = default" /etc/neutron/neutron
 sed -i "$[linhanovaneutron+5] i\region_name = RegionOne" /etc/neutron/neutron.conf
 sed -i "$[linhanovaneutron+6] i\project_name = service" /etc/neutron/neutron.conf
 sed -i "$[linhanovaneutron+7] i\username = nova" /etc/neutron/neutron.conf
-sed -i "$[linhanovaneutron+8] i\password = senhaDaVMdoMato" /etc/neutron/neutron.conf
+sed -i "$[linhanovaneutron+8] i\password = CHANGE_ME" /etc/neutron/neutron.conf
 linhaml2neutron=`awk '{if ($0 == "[ml2]") {print NR;}}' /etc/neutron/plugins/ml2/ml2_conf.ini`
 sed -i "$[linhaml2neutron+1] i\type_drivers = flat,vlan,vxlan" /etc/neutron/plugins/ml2/ml2_conf.ini
 sed -i "$[linhaml2neutron+2] i\tenant_network_types = vxlan" /etc/neutron/plugins/ml2/ml2_conf.ini
@@ -61,7 +61,7 @@ sed -i "$[linhavxlanneutron+3] i\l2_population = true" /etc/neutron/plugins/ml2/
 linhasecuritybridgeneutron=`awk '{if ($0 == "[securitygroup]") {print NR;}}' /etc/neutron/plugins/ml2/linuxbridge_agent.ini`
 sed -i "$[linhasecuritybridgeneutron+1] i\enable_security_group = true" /etc/neutron/plugins/ml2/linuxbridge_agent.ini
 sed -i "$[linhasecuritybridgeneutron+2] i\firewall_driver = neutron.agent.linux.iptables_firewall.IptablesFirewallDriver" /etc/neutron/plugins/ml2/linuxbridge_agent.ini
-echo "IMPORTANTE SAIDA VALOR SYSCTL = 1"
+echo "IMPORTANT: EXPECTED SYSCTL OUTPUT VALUE = 1"
 sysctl net.bridge.bridge-nf-call-iptables 
 sysctl net.bridge.bridge-nf-call-ip6tables
 echo "============================"
@@ -73,7 +73,7 @@ sed -i "$[linhadefaultdhcpneutron+2] i\dhcp_driver = neutron.agent.linux.dhcp.Dn
 sed -i "$[linhadefaultdhcpneutron+3] i\enable_isolated_metadata = true" /etc/neutron/dhcp_agent.ini
 linhadefaultmetadataneutron=`awk '{if ($0 == "[DEFAULT]") {print NR;}}' /etc/neutron/metadata_agent.ini`
 sed -i "$[linhadefaultmetadataneutron+1] i\nova_metadata_host = controller" /etc/neutron/metadata_agent.ini
-sed -i "$[linhadefaultmetadataneutron+2] i\metadata_proxy_shared_secret = senhaDaVMdoMato" /etc/neutron/metadata_agent.ini
+sed -i "$[linhadefaultmetadataneutron+2] i\metadata_proxy_shared_secret = CHANGE_ME" /etc/neutron/metadata_agent.ini
 linhaneutronnova=`awk '{if ($0 == "[neutron]") {print NR;}}' /etc/nova/nova.conf`
 sed -i "$[linhaneutronnova+1] i\url = http://controller:9696" /etc/nova/nova.conf
 sed -i "$[linhaneutronnova+2] i\auth_url = http://controller:5000" /etc/nova/nova.conf
@@ -83,9 +83,9 @@ sed -i "$[linhaneutronnova+5] i\user_domain_name = default" /etc/nova/nova.conf
 sed -i "$[linhaneutronnova+6] i\region_name = RegionOne" /etc/nova/nova.conf
 sed -i "$[linhaneutronnova+7] i\project_name = service" /etc/nova/nova.conf
 sed -i "$[linhaneutronnova+8] i\username = neutron" /etc/nova/nova.conf
-sed -i "$[linhaneutronnova+9] i\password = senhaDaVMdoMato" /etc/nova/nova.conf
+sed -i "$[linhaneutronnova+9] i\password = CHANGE_ME" /etc/nova/nova.conf
 sed -i "$[linhaneutronnova+10] i\service_metadata_proxy = true" /etc/nova/nova.conf
-sed -i "$[linhaneutronnova+11] i\metadata_proxy_shared_secret = senhaDaVMdoMato" /etc/nova/nova.conf
+sed -i "$[linhaneutronnova+11] i\metadata_proxy_shared_secret = CHANGE_ME" /etc/nova/nova.conf
 
 su -s /bin/sh -c "neutron-db-manage --config-file /etc/neutron/neutron.conf --config-file /etc/neutron/plugins/ml2/ml2_conf.ini upgrade head" neutron 2>> neutron-db-manage-error.log
 

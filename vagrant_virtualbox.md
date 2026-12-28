@@ -1,210 +1,295 @@
-# Instalação Vagrant e VirtualBox
-Para o ambiente proposto foram utilizados os softwares [Vagrant](https://www.vagrantup.com/) e [VirtualBox](https://www.virtualbox.org/).   
-Para cada máquina proposta no README foi criado uma VM, configurado sua interface e exportado a VM, gerando um **arquivo.OVA**.  
-Para uma seguinte criação de nova máquina, apenas importe o **arquivo.OVA**.  
+# Installing Vagrant and VirtualBox
 
-Para utilizar sua interface é necessario apenas acesso ssh -X: `ssh -X maquina@ip.da.maquina `
->Documentação de instalação do Vagrant **versão 2.2.1** e VirtualBox **versão 5.2.22** em sistema **Ubuntu Linux**.   
+The proposed environment uses [Vagrant](https://www.vagrantup.com/) and [VirtualBox](https://www.virtualbox.org/).
+For each machine described in the [README](README.md), a VM was created, its network interfaces were configured, and the VM was exported as an **.ova file**.
+To create another machine later, simply import the **.ova file**.
 
-### Update do Sistema
-1. De permissão total para executar os próximos comandos: `sudo su`.  
-2. Atualize seu sistema: 
-~~~
-apt-get update && apt-get dist-upgrade && apt-get autoremove
-~~~
-3. Confira se o seu sistema é de 32 bits ou 64 bits.  
-~~~
-unane -m
-~~~
-***
-## Instalação do VirtualBox
-#### Remova Virtualbox com versão antiga instalada
-~~~
+To use a VM's graphical interface, you only need SSH access with X11 forwarding: `ssh -X user@machine-ip`
+
+> This guide covers the installation of Vagrant **2.2.1** and VirtualBox **5.2.22** on **Ubuntu Linux**.
+
+## System update
+
+1. Obtain root privileges to run the following commands: `sudo su`.
+2. Update the system:
+
+   ```bash
+   apt-get update && apt-get dist-upgrade && apt-get autoremove
+   ```
+
+3. Check whether your system is 32-bit or 64-bit:
+
+   ```bash
+   uname -m
+   ```
+
+---
+
+## Installing VirtualBox
+
+### Remove older VirtualBox versions
+
+```bash
 apt-get remove virtualbox-\*
 apt-get purge virtualbox-\*
 rm ~/"VirtualBox VMs" -Rf
 rm ~/.config/VirtualBox/ -Rf
-~~~
+```
 
-#### Criação de chaves de autenticação do Virtualbox 
-~~~
+### Add the VirtualBox repository signing keys
+
+```bash
 wget -q https://www.virtualbox.org/download/oracle_vbox_2016.asc -O- | apt-key add -
 wget -q https://www.virtualbox.org/download/oracle_vbox.asc -O- | apt-key add -
-~~~
+```
 
-#### Inclução do Virtualbox no sistema e Instalação
-~~~
+### Add the VirtualBox repository and install
+
+```bash
 sh -c 'echo "deb http://download.virtualbox.org/virtualbox/debian $(lsb_release -sc) contrib" >> /etc/apt/sources.list'
 apt-get update
 apt-get install virtualbox-5.2
-~~~
->Caso haja versão mais atual, alterar a versão -5.2
-***
-#### Criação de VM com linhas de comando
-1. [Download do sistema exemplo: Ubuntu Server 16.04](http://releases.ubuntu.com/16.04/)  
-~~~
-wget http://releases.ubuntu.com/16.04/ubuntu-16.04.4-server-amd64.iso
-~~~
-2. Criação da VM:  
-- Crie uma pasta para deixar a VM:
-~~~
-mkdir /media/vm/maquinas/
-~~~
-- Crie a VM com nome **teste** com sistema operacional **Ubuntu 64** dentro da pasta **/media/vm/maquinas/**
-~~~
-VBoxManage createvm --name TestMachine --ostype Ubuntu_64 --register --basefolder /media/vm/maquinas/
-~~~
-- Altere alguns parâmetros usando o comando *modifyvm*. 
-- Defina a quantidade de cpu como **2**, a memória para o tamanho de **1024mb**, vídeo com **9mb** e uma placa de redes em modo **nat** no porta eth0.
-~~~
-VBoxManage modifyvm "TestMachine" --cpus 2 --memory 1024 --vram 9 --nic1 nat 
-~~~
-- Crie um HD com tamanho de 10gb no arquivo teste-10gb.vdi
-~~~
-VBoxManage createhd --filename /media/vm/hds/TestMachine-10gb.vdi --size 10240 --format VDI --variant Standard 
-~~~
-- Anexe o HD a nossa máquina:
-~~~
-VBoxManage storagectl TestMachine --name "TestMachine SATA" --add sata --bootable on
-VBoxManage storageattach TestMachine --storagectl "TestMachine SATA" --port 0 --device 0 --type hdd --medium /media/vm/hds/TestMachine-10gb.vdi
-~~~
-- Adicione a IDE a nossa máquina:
-~~~
-VBoxManage storagectl TestMachine --name "IDE TestMachine" --add ide
-~~~
-- Processo de montagem de imagem:
-~~~
-VBoxManage storageattach TestMachine --storagectl "IDE TestMachine" --port 0  --device 0 --type dvddrive --medium /home/asgard/ubuntu-16.04.4-server-amd64.iso
-~~~
-- Inicie a máquina:
-~~~
-VBoxManage startvm TestMachine
-~~~
+```
 
-- Após instalação do sistema é possivel você ligar a máquina em modo headless:
-~~~
-VBoxHeadless --startvm testMachine
-~~~
-Para dúvidas, acesse a documentação do [VBoxManage](https://www.virtualbox.org/manual/ch08.html).  
-[Tutorial 1](https://goo.gl/XivPbE).  
-[Tutorial 2](https://goo.gl/fp6zHw).  
-***
-### Configuração de Rede do Ambiente e Verificação de conectividade 
-Os seguintes passos podem ser encontrados no arquivo [README](https://github.com/henriqelol/Openstack), nos tópicos [Configuração de Rede do Ambiente](https://docs.openstack.org/install-guide/environment-networking.html) e [Verificação de conectividade](https://docs.openstack.org/install-guide/environment-networking-verify.html)·  
+> If a newer version is available, change the `-5.2` suffix accordingly.
 
-Os passos apresentados permite a criação do ambiente proposto, porém ainda sim o desenvolvedor fica preso a interface gráfica, caso não conheça os comandos necessários para a configuração do VirtualBox por linhas de comandos
+---
 
-Uma outra ferramenta que possui uma fácil documentação e que permite facilitar a criação de VMs no Virtualbox é o **Vagrant**.
-O **Vagrant** é um Software facilitador na criação e configuração de ambientes com máquinas virtuais, tanto com VirtualBox ou para VMWare.  
-***
-***
-## Instalação do Vagrant
-#### Remova Vagrant com versão antiga instalada
-~~~
+### Creating a VM from the command line
+
+1. [Download the example operating system: Ubuntu Server 16.04](http://releases.ubuntu.com/16.04/)
+
+   ```bash
+   wget http://releases.ubuntu.com/16.04/ubuntu-16.04.4-server-amd64.iso
+   ```
+
+2. Create the VM:
+
+   - Create a directory to store the VM:
+
+     ```bash
+     mkdir /media/vm/maquinas/
+     ```
+
+   - Create a VM named **TestMachine** with the **Ubuntu 64-bit** OS type inside the **/media/vm/maquinas/** directory:
+
+     ```bash
+     VBoxManage createvm --name TestMachine --ostype Ubuntu_64 --register --basefolder /media/vm/maquinas/
+     ```
+
+   - Change some parameters with the `modifyvm` command.
+   - Set the number of CPUs to **2**, memory to **1024 MB**, video memory to **9 MB**, and one network adapter in **NAT** mode on eth0:
+
+     ```bash
+     VBoxManage modifyvm "TestMachine" --cpus 2 --memory 1024 --vram 9 --nic1 nat
+     ```
+
+   - Create a 10 GB disk in the file `TestMachine-10gb.vdi`:
+
+     ```bash
+     VBoxManage createhd --filename /media/vm/hds/TestMachine-10gb.vdi --size 10240 --format VDI --variant Standard
+     ```
+
+   - Attach the disk to the VM:
+
+     ```bash
+     VBoxManage storagectl TestMachine --name "TestMachine SATA" --add sata --bootable on
+     VBoxManage storageattach TestMachine --storagectl "TestMachine SATA" --port 0 --device 0 --type hdd --medium /media/vm/hds/TestMachine-10gb.vdi
+     ```
+
+   - Add an IDE controller to the VM:
+
+     ```bash
+     VBoxManage storagectl TestMachine --name "IDE TestMachine" --add ide
+     ```
+
+   - Attach the installation ISO image:
+
+     ```bash
+     VBoxManage storageattach TestMachine --storagectl "IDE TestMachine" --port 0  --device 0 --type dvddrive --medium ~/ubuntu-16.04.4-server-amd64.iso
+     ```
+
+   - Start the VM:
+
+     ```bash
+     VBoxManage startvm TestMachine
+     ```
+
+   - After the operating system is installed, you can start the VM in headless mode:
+
+     ```bash
+     VBoxHeadless --startvm TestMachine
+     ```
+
+For more information, see the [VBoxManage documentation](https://www.virtualbox.org/manual/ch08.html).
+
+---
+
+### Environment networking and connectivity verification
+
+The following steps are described in the [README](README.md), in the sections [Environment networking](https://docs.openstack.org/install-guide/environment-networking.html) and [Connectivity verification](https://docs.openstack.org/install-guide/environment-networking-verify.html).
+
+The steps above are enough to build the proposed environment. However, developers who are not familiar with the VirtualBox command-line tools remain dependent on the graphical interface.
+
+Another well-documented tool that simplifies creating VMs on VirtualBox is **Vagrant**.
+**Vagrant** is a tool that simplifies the creation and configuration of virtual machine environments, on both VirtualBox and VMware.
+
+---
+
+## Installing Vagrant
+
+### Remove older Vagrant versions
+
+```bash
 apt remove vagrant
 apt purge vagrant
 rm -rf /opt/vagrant
 rm -f /usr/bin/vagrant
-~~~
+```
 
-#### Download e instalação do Vagrant
-Antes de realizar a instalação, verifique a ultima [release do vagrant](https://releases.hashicorp.com/vagrant/).
-~~~
+### Download and install Vagrant
+
+Before installing, check the latest [Vagrant release](https://releases.hashicorp.com/vagrant/).
+
+```bash
 wget https://releases.hashicorp.com/vagrant/2.2.1/vagrant_2.2.1_x86_64.deb
 dpkg -i vagrant_2.2.1_x86_64.deb
 vagrant -v
 which vagrant
-~~~
-O Vagrant é baseado em **box** para criação de VMs, para melhor entendimento e dúvidas, acesse a [documentação](https://www.vagrantup.com/docs/index.html).  
-***
-## Comandos básicos do Vagrant
-#### Box
-+ Adiciona um novo box a sua lista de box
+```
+
+Vagrant creates VMs from **boxes**. For more details, see the [documentation](https://www.vagrantup.com/docs/index.html).
+
+---
+
+## Basic Vagrant commands
+
+### Box
+
+- Add a new box to your local box list:
   - `vagrant box add name url`
-+ Lista suas box para utilização
+- List the available boxes:
   - `vagrant box list`
-+ Remove um box da lista de box
+- Remove a box from the list:
   - `vagrant box remove name`
 
-#### Init
-+ Cria o arquivo Vagrantfile com as configurações do box que você informou no [box-name], caso você não tenha o box ainda adicionado é obrigatório passar o [box-url] para que ele possa baixa-lo
+### Init
+
+- Create a `Vagrantfile` configured with the box given in `[box-name]`. If the box has not been added yet, you must also provide `[box-url]` so that it can be downloaded:
   - `vagrant init [box-name] [box-url]`
 
-#### Up
-+ Cria e inicia a instancia após o comando vagrant init
+### Up
+
+- Create and start the instance after running `vagrant init`:
   - `vagrant up`
 
-#### Reload
-+ Reinicia a instancia do box ativo
+### Reload
+
+- Restart the active box instance:
   - `vagrant reload`
 
-#### Suspend
-+ Stopa a instancia ativa, congelando seu estado atual
+### Suspend
+
+- Suspend the active instance, saving its current state:
   - `vagrant suspend`
 
-#### Resume
-+ Ativa a instancia suspensa, até então, pelo comando vagrant suspend
+### Resume
+
+- Resume an instance previously suspended with `vagrant suspend`:
   - `vagrant resume`
 
-#### Halt
-+ Manda um comando para desligar a instancia ativa, finalizando todos os processos antes de finalizar
+### Halt
+
+- Gracefully shut down the active instance, stopping all processes first:
   - `vagrant halt`
   - `vagrant halt name_vm`
 
-#### Destroy
-+ Destroy a instancia ativa
+### Destroy
+
+- Destroy the active instance:
   - `vagrant destroy`
 
-#### SSH
-+ Acessa a instancia ativa via ssh
+### SSH
+
+- Connect to the active instance over SSH:
   - `vagrant ssh`
 
-#### Status
-+ Informa o status atual da instancia
+### Status
+
+- Show the current status of the instance:
   - `vagrant status`
-+ Informa o status atual de todas instancias (Parado, rodando, congelada, etc).
+- Show the current status of all instances (stopped, running, suspended, etc.):
   - `vagrant global-status`
 
-#### Global-Status --Prune 
-+ Limpando VMs obsoletas
+### Global-Status --Prune
+
+- Remove stale VM entries:
   - `vagrant global-status --prune`
 
-#### Destruir todas VMs
-~~~
+### Destroy all VMs
+
+```bash
 for i in `vagrant global-status | grep virtualbox | awk '{ print $1 }'` ; do vagrant destroy $i ; done
-~~~
-***
+```
 
-### Criando ambiente Openstack com Vagrant
-#### Importando box
-`vagrant box add ubuntu/xenial64`
-#### Listando box importadas
-`vagrant box list`
-#### Criando o arquivo Vagrantfile - arquivo de configuração do ambiente
-`vagrant init`
->O arquivo Vagrantfile é onde descrevemos toda a estrutura das nossas VMs.
-#### Editando arquivo Vagrantfile
-`vim Vagrantfile`
+---
 
-#### Criando a VM
-`vagrant up`
->Caso dentro do arquivo Vagrantfile tenha mais de uma máquina, e você queira que apenas suba uma determinada VM, basta especificar com o nome da máquina no momento de dar o **up**.
-`vagrant up name_vm`
->Caso queira ver um debug durando o comando **up** basta apenas colocar o comando --debug
-`vagrant up name_vm --debug`
+## Creating the OpenStack environment with Vagrant
 
-#### Acessando a VM
-`vagrant ssh` ou `vagrant ssh name_vm` 
+### Import the box
 
-### Editando Vagrantfile para criar máquinas controller/compute/block
-~~~
+```bash
+vagrant box add ubuntu/xenial64
+```
+
+### List the imported boxes
+
+```bash
+vagrant box list
+```
+
+### Create the Vagrantfile (environment configuration file)
+
+```bash
+vagrant init
+```
+
+> The `Vagrantfile` describes the entire structure of the VMs.
+
+### Edit the Vagrantfile
+
+```bash
+vim Vagrantfile
+```
+
+### Create the VMs
+
+```bash
+vagrant up
+```
+
+> If the `Vagrantfile` defines more than one machine and you only want to start one of them, pass the machine name to **up**:
+>
+> `vagrant up name_vm`
+>
+> To see debug output during **up**, add the `--debug` option:
+>
+> `vagrant up name_vm --debug`
+
+### Access a VM
+
+`vagrant ssh` or `vagrant ssh name_vm`
+
+### Vagrantfile for the controller, compute and block machines
+
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 
 ENV["LC_ALL"] = "en_US.UTF-8"
 
 Vagrant.configure("2") do |config|
-  
+
   ############### start controller ###############
     config.vm.define "controller" do |controller|
       controller.vm.box = "ubuntu/xenial64"
@@ -247,4 +332,4 @@ Vagrant.configure("2") do |config|
     end
   ############### end block ###############
 end
-~~~
+```
