@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> This repository is archived. Its content now lives in [OpenStack-Tutorial/legado/openstack-queens-ironic](https://github.com/henriqelol/OpenStack-Tutorial/tree/main/legado/openstack-queens-ironic).
+>
+> Este repositório foi arquivado. O conteúdo agora está em [OpenStack-Tutorial/legado/openstack-queens-ironic](https://github.com/henriqelol/OpenStack-Tutorial/tree/main/legado/openstack-queens-ironic).
+
 # Instalação do OpenStack Ironic e Kolla-Ansible
 Este documento apresenta os links conforme foi implementado passo a passo a instalação do [**Openstack Ironic**](https://docs.openstack.org/ironic/latest/) e [**Openstack Kolla-Ansible**](https://docs.openstack.org/kolla-ansible/latest/).
 
